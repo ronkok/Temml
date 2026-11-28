@@ -591,7 +591,7 @@ defineMacro("\\odv@next", "\\frac{\\mathrm{d}}{\\mathrm{d}#2}#1")
 defineMacro("\\pdv", "\\@ifstar\\pdv@next\\pdv@numerator");
 
 const pdvHelper = args => {
-  const numerator = args[0][0].text
+  const numerator = stringFromArg(args[0])
   const denoms = stringFromArg(args[1]).split(",")
   const power = String(denoms.length)
   const numOp = power === "1" ? "\\partial" : `\\partial^${power}`
