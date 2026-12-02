@@ -1051,6 +1051,10 @@ const test = () => {
   new Expect(r`\bordermatrix{ &1&2 \cr 1&A&B\cr 2&C&D}`).toBuild()
   new Expect(r`\bordermatrix[{[]}]{ &1&2 \cr 1&A&B\cr 2&C&D}`).toParse()
   new Expect(r`\bordermatrix[{[]}]{ &1&2 \cr 1&A&B\cr 2&C&D}`).toBuild()
+  new Expect(r`\bordermatrix{X&1&2 \cr 1&A&B\cr 2&C&D}`).toParse()
+  new Expect(temml.renderToString(r`\bordermatrix{X&1&2 \cr 1&A&B\cr 2&C&D}`)).toContain("<mi>X</mi>")
+  new Expect(temml.renderToString(r`\bordermatrix{X&1&2 \cr 1&A&B\cr 2&C&D}`)).toNotContain("<mover><mo>")
+  new Expect(r`\bordermatrix[{[]}]{X&1&2 \cr 1&A&B\cr 2&C&D}`).toBuild()
   new Expect(r`\matrix{ &1&2 \cr 1&A&B\cr 2&C&D}`).toParse()
   new Expect(r`\matrix{ &1&2 \cr 1&A&B\cr 2&C&D}`).toBuild()
 
