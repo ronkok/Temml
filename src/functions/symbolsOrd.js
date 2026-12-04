@@ -61,11 +61,13 @@ defineFunctionBuilders({
       }
     }
     const text = mml.makeText(ch, group.mode, style)
-    const variant = getVariant(group, style) || "normal"
+    let variant = getVariant(group, style) || "normal"
 
     let node
     if (numberRegEx.test(group.text)) {
       const tag = group.mode === "text" ? "mtext" : "mn"
+      // LaTeX \boldsymbol renders digits upright bold, like \mathbf.
+      if (style.font === "boldsymbol" && variant === "bold-italic") { variant = "bold" }
       if (variant === "italic" || variant === "bold-italic") {
         return italicNumber(text, variant, tag)
       } else {

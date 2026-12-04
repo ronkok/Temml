@@ -21,14 +21,44 @@ const isLongVariableName = (group, font) => {
   return true
 }
 
+// Is node an <mi> or <mn> whose text is a Unicode Mathematical Alphanumeric
+// character, e.g., 𝒙 or 𝟑? Those are already bold and need no font-weight.
+const isUnicodeBold = node => {
+  if (!(node.type === "mi" || node.type === "mn")) { return false }
+  // An <mn> may hold several text nodes, e.g., 𝟏𝟐, so check the combined text.
+  const text = node.toText()
+  if (!text) { return false }
+  const codePoint = text.codePointAt(0)
+  return 0x1D400 <= codePoint && codePoint <= 0x1D7FF
+}
+
+const applyBoldsymbol = mathGroup => {
+  // Unicode supplies bold letters and digits, but not bold radicals, accents, etc.
+  // So apply font-weight to the outer element, then reset any direct child that
+  // is already a Unicode bold character, to avoid double-bolding it.
+  // A Unicode bold character deeper in the tree will be double-bolded. We accept that edge case.
+  if (isUnicodeBold(mathGroup)) { return }
+  // A row of nothing but Unicode bold characters needs no styling, e.g., \boldsymbol{ab1}.
+  if (mathGroup.type === "mrow" && mathGroup.children.every(isUnicodeBold)) { return }
+  mathGroup.style.fontWeight = "bold"
+  for (const child of mathGroup.children) {
+    if (isUnicodeBold(child)) { child.style.fontWeight = "normal" }
+  }
+}
+
 const mathmlBuilder = (group, style) => {
   const font = group.font
   const newStyle = style.withFont(font)
   const mathGroup = mml.buildGroup(group.body, newStyle)
 
   if (mathGroup.children.length === 0) { return mathGroup } // empty group, e.g., \mathrm{}
-  if (font === "boldsymbol" && ["mo", "mpadded", "mrow"].includes(mathGroup.type)) {
-    mathGroup.style.fontWeight = "bold"
+  if (font === "boldsymbol") {
+    if (mathGroup.type) {
+      applyBoldsymbol(mathGroup)
+    } else {
+      // A DocumentFragment has no markup of its own, so style each of its children.
+      mathGroup.children.forEach(applyBoldsymbol)
+    }
     return mathGroup
   }
   // Check if it is possible to consolidate elements into a single <mi> element.
@@ -55,32 +85,7 @@ const mathmlBuilder = (group, style) => {
     mpadded.setAttribute("lspace", "0")
     return mpadded
   }
-  let canConsolidate = mathGroup.children[0].type === "mo"
-  for (let i = 1; i < mathGroup.children.length; i++) {
-    if (mathGroup.children[i].type === "mo" && font === "boldsymbol") {
-      mathGroup.children[i].style.fontWeight = "bold"
-    }
-    if (mathGroup.children[i].type !== "mi") { canConsolidate = false }
-    const localVariant = mathGroup.children[i].attributes &&
-      mathGroup.children[i].attributes.mathvariant || ""
-    if (localVariant !== "normal") { canConsolidate = false }
-  }
-  if (!canConsolidate) { return mathGroup }
-  // Consolidate the <mi> elements.
-  const mi = mathGroup.children[0];
-  for (let i = 1; i < mathGroup.children.length; i++) {
-    mi.children.push(mathGroup.children[i].children[0])
-  }
-  if (mi.attributes.mathvariant && mi.attributes.mathvariant === "normal") {
-    // Workaround for a Firefox bug that renders spurious space around
-    // a <mi mathvariant="normal">
-    // Ref: https://bugs.webkit.org/show_bug.cgi?id=129097
-    // We insert a text node that contains a zero-width space and wrap in an mrow.
-    // TODO: Get rid of this <mi> workaround when the Firefox bug is fixed.
-    const bogus = new mathMLTree.MathNode("mtext", new mathMLTree.TextNode("\u200b"))
-    return new mathMLTree.MathNode("mrow", [bogus, mi])
-  }
-  return mi
+  return mathGroup
 };
 
 const fontAliases = {

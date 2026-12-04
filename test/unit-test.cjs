@@ -1449,6 +1449,60 @@ const test = () => {
   markup = temml.renderToString(r`\mathbf{\varphi}\mathsf{\varphi}`).replace(mathTagRegEx, "")
   new Expect(markup).toBe(`<mrow><mi>𝛗</mi><mi>𝞅</mi></mrow>`);
 
+  assertion = "A font tree-builder should not elide a function whose sole argument is an operator"
+  markup = temml.renderToString(r`\mathbf{\sqrt{+}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<msqrt><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></msqrt>`);
+  markup = temml.renderToString(r`\mathbf{\overline{+}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<menclose notation="top" class="tml-overline"><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></menclose>`);
+  markup = temml.renderToString(r`\mathrm{\sqrt{-}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<msqrt><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo></msqrt>`);
+  markup = temml.renderToString(r`\bm{\sqrt{+}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<msqrt style="font-weight:bold;"><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></msqrt>`);
+
+  assertion = "A \\boldsymbol tree-builder should bold the outer element, but not a lone Unicode bold character"
+  markup = temml.renderToString(r`\boldsymbol{x}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mi>𝒙</mi>`);
+  markup = temml.renderToString(r`\boldsymbol{+}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mo form="prefix" stretchy="false" lspace="0em" rspace="0em" style="font-weight:bold;">+</mo>`);
+  markup = temml.renderToString(r`\boldsymbol{\frac{+}{-}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mfrac style="font-weight:bold;"><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo></mfrac>`);
+
+  assertion = "A \\boldsymbol tree-builder should bold an accent without double-bolding its Unicode bold base"
+  markup = temml.renderToString(r`\boldsymbol{\hat{x}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mover style="font-weight:bold;"><mi style="font-weight:normal;">𝒙</mi><mo stretchy="false" class="chr-sml wbk-sml-acc" style="math-depth:0;">ˆ</mo></mover>`);
+  markup = temml.renderToString(r`\boldsymbol{\vec{v}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mover style="font-weight:bold;"><mi style="font-weight:normal;">𝒗</mi><mo stretchy="false" class="tml-vec chr-sml wbk-sml-vec">→</mo></mover>`);
+
+  assertion = "A \\boldsymbol tree-builder should leave bold on a base that has no Unicode bold character"
+  markup = temml.renderToString(r`\boldsymbol{\hat{\imath}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mover style="font-weight:bold;"><mi>ı</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">ˆ</mo></mover>`);
+
+  assertion = "A \\boldsymbol tree-builder should bold a radical"
+  markup = temml.renderToString(r`\boldsymbol{\sqrt{b}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<msqrt style="font-weight:bold;"><mi style="font-weight:normal;">𝒃</mi></msqrt>`);
+
+  assertion = "A \\boldsymbol tree-builder should not double-bold the Unicode bold children of a row"
+  markup = temml.renderToString(r`\boldsymbol{x+y}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mrow style="font-weight:bold;"><mi style="font-weight:normal;">𝒙</mi><mo>+</mo><mi style="font-weight:normal;">𝒚</mi></mrow>`);
+
+  assertion = "A \\boldsymbol tree-builder should render digits upright bold, like \\mathbf"
+  markup = temml.renderToString(r`\boldsymbol{1}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mn>𝟏</mn>`);
+  markup = temml.renderToString(r`\boldsymbol{12}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mn>𝟏𝟐</mn>`);
+  markup = temml.renderToString(r`\boldsymbol{\hat{1}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mover style="font-weight:bold;"><mn style="font-weight:normal;">𝟏</mn><mo stretchy="false" class="wbk-acc" style="math-depth:0;">ˆ</mo></mover>`);
+
+  assertion = "A \\boldsymbol tree-builder should leave a row of Unicode bold characters unstyled"
+  markup = temml.renderToString(r`\boldsymbol{ab12}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mrow><mi>𝒂</mi><mi>𝒃</mi><mn>𝟏𝟐</mn></mrow>`);
+  markup = temml.renderToString(r`\boldsymbol{a\imath}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mrow style="font-weight:bold;"><mi style="font-weight:normal;">𝒂</mi><mi>ı</mi></mrow>`);
+
+  assertion = "A \\boldsymbol tree-builder should style the children of a document fragment"
+  markup = temml.renderToString(r`\boldsymbol{\operatorname{f}}`).replace(mathTagRegEx, "")
+  new Expect(markup).toContain(`<mi mathvariant="normal" style="font-weight:bold;">f</mi>`);
+
   assertion = "A font tree-builder should render text as <mtext>"
   markup = temml.renderToString(r`\text{for }`);
   new Expect(markup).toContain("<mtext>for\u00a0</mtext>");
