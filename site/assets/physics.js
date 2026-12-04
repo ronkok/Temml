@@ -28,6 +28,7 @@
  *  This file has been revised from the original in the following ways:
  *  1. The interface is changed so that it can be called from Temml, not MathJax.
  *  2. \Re and \Im are not used, to avoid conflict with existing LaTeX letters.
+ *  3. \pdv is not included, to avoid conflict with \pdv from the LaTeX derivative package.
  *
  *  This revision of the file is released under the MIT license.
  *  https://mit-license.org/
@@ -107,7 +108,6 @@ temml.__defineMacro("\\dd", "{\\text{d}}");
 temml.__defineMacro("\\derivative", "{\\frac{\\text{d}{ #1 }}{\\text{d}{ #2 }}}");
 temml.__defineMacro("\\dv", "{\\frac{\\text{d}{ #1 }}{\\text{d}{ #2 }}}");
 temml.__defineMacro("\\partialderivative", "{\\frac{\\partial{ #1 }}{\\partial{ #2 }}}");
-temml.__defineMacro("\\pdv", "{\\frac{\\partial{ #1 }}{\\partial{ #2 }}}");
 temml.__defineMacro("\\variation", "{\\delta}");
 temml.__defineMacro("\\var", "{\\delta}");
 temml.__defineMacro("\\functionalderivative", "{\\frac{\\delta{ #1 }}{\\delta{ #2 }}}");

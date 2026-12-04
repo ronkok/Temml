@@ -2565,6 +2565,14 @@ const test = () => {
   new Expect(build(wrapExpression, wrapSettings("="))[0].children.length).toBe(2)
   new Expect(build(r`x^{\textcolor{red}{-yz}}`)[0].children.length).toBe(2)
 
+  assertion = "\\pdv should keep its whole numerator"
+  new Expect(r`\pdv{f}{x}`).toParseLike(r`\frac{\partial f}{\partial x}`)
+  new Expect(r`\pdv{xy}{t}`).toParseLike(r`\frac{\partial xy}{\partial t}`)
+  new Expect(r`\pdv{f(x)}{x}`).toParseLike(r`\frac{\partial f(x)}{\partial x}`)
+  new Expect(r`\pdv{\mathbf{B}}{t}`).toParseLike(r`\frac{\partial \mathbf{B}}{\partial t}`)
+  new Expect(r`\pdv*{\mathbf{B}}{t}`).toParseLike(r`\frac{\partial}{\partial t} \mathbf{B}`)
+  new Expect(r`\pdv{f}{x,y}`).toParseLike(r`\frac{\partial^2 f}{\partial x\,\partial y}`)
+
   console.log("Number of tests:    " + numTests)
   console.log("Number of failures: " + numFailures)
 }

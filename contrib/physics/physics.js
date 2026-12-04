@@ -28,6 +28,7 @@
  *  This file has been revised from the original in the following ways:
  *  1. The interface is changed so that it can be called from Temml, not MathJax.
  *  2. \Re and \Im are not used, to avoid conflict with existing LaTeX letters.
+ *  3. \pdv is not included, to avoid conflict with \pdv from the LaTeX derivative package.
  *
  *  This revision of the file is released under the MIT license.
  *  https://mit-license.org/
