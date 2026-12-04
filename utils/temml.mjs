@@ -798,7 +798,7 @@ const estimatedWidth = node => {
   } else if (node.body) {
     width += estimatedWidth(node.body);
   } else if (node.type === "supsub") {
-    width += estimatedWidth(node.base);
+    if (node.base) { width += estimatedWidth(node.base); }
     if (node.sub) { width += 0.7 * estimatedWidth(node.sub); }
     if (node.sup) { width += 0.7 * estimatedWidth(node.sup); }
   } else if (node.type === "mathord" || node.type === "textord") {
@@ -8759,8 +8759,8 @@ const offset = Object.freeze({
   },
   lowerCaseGreek: { // α-ω
     "normal": ch =>                 { return 0 },
-    "bold": ch =>                   { return 0x1D311 },
-    "italic": ch =>                 { return 0x1D34B },
+    "bold": ch =>                   { return ch === "\u03d5" ? 0x1D30A : 0x1D311 },
+    "italic": ch =>                 { return ch === "\u03d5" ? 0x1D344 : 0x1D34B },
     "bold-italic": ch =>            { return ch === "\u03d5" ? 0x1D37E : 0x1D385 },
     "script": ch =>                 { return 0 },
     "script-bold": ch =>            { return 0 },
@@ -8768,10 +8768,10 @@ const offset = Object.freeze({
     "fraktur-bold": ch =>           { return 0 },
     "double-struck": ch =>          { return 0 },
     // Unicode has no code points for regular-weight san-serif Greek. Use bold.
-    "sans-serif": ch =>             { return 0x1D3BF },
-    "sans-serif-bold": ch =>        { return 0x1D3BF },
+    "sans-serif": ch =>             { return ch === "\u03d5" ? 0x1D3B8 : 0x1D3BF },
+    "sans-serif-bold": ch =>        { return ch === "\u03d5" ? 0x1D3B8 : 0x1D3BF },
     "sans-serif-italic": ch =>      { return 0 },
-    "sans-serif-bold-italic": ch => { return 0x1D3F9 },
+    "sans-serif-bold-italic": ch => { return ch === "\u03d5" ? 0x1D3F2 : 0x1D3F9 },
     "monospace": ch =>              { return 0 }
   },
   varGreek: { // \varGamma, etc
@@ -8875,14 +8875,44 @@ const isLongVariableName = (group, font) => {
   return true
 };
 
+// Is node an <mi> or <mn> whose text is a Unicode Mathematical Alphanumeric
+// character, e.g., 𝒙 or 𝟑? Those are already bold and need no font-weight.
+const isUnicodeBold = node => {
+  if (!(node.type === "mi" || node.type === "mn")) { return false }
+  // An <mn> may hold several text nodes, e.g., 𝟏𝟐, so check the combined text.
+  const text = node.toText();
+  if (!text) { return false }
+  const codePoint = text.codePointAt(0);
+  return 0x1D400 <= codePoint && codePoint <= 0x1D7FF
+};
+
+const applyBoldsymbol = mathGroup => {
+  // Unicode supplies bold letters and digits, but not bold radicals, accents, etc.
+  // So apply font-weight to the outer element, then reset any direct child that
+  // is already a Unicode bold character, to avoid double-bolding it.
+  // A Unicode bold character deeper in the tree will be double-bolded. We accept that edge case.
+  if (isUnicodeBold(mathGroup)) { return }
+  // A row of nothing but Unicode bold characters needs no styling, e.g., \boldsymbol{ab1}.
+  if (mathGroup.type === "mrow" && mathGroup.children.every(isUnicodeBold)) { return }
+  mathGroup.style.fontWeight = "bold";
+  for (const child of mathGroup.children) {
+    if (isUnicodeBold(child)) { child.style.fontWeight = "normal"; }
+  }
+};
+
 const mathmlBuilder$6 = (group, style) => {
   const font = group.font;
   const newStyle = style.withFont(font);
   const mathGroup = buildGroup$1(group.body, newStyle);
 
   if (mathGroup.children.length === 0) { return mathGroup } // empty group, e.g., \mathrm{}
-  if (font === "boldsymbol" && ["mo", "mpadded", "mrow"].includes(mathGroup.type)) {
-    mathGroup.style.fontWeight = "bold";
+  if (font === "boldsymbol") {
+    if (mathGroup.type) {
+      applyBoldsymbol(mathGroup);
+    } else {
+      // A DocumentFragment has no markup of its own, so style each of its children.
+      mathGroup.children.forEach(applyBoldsymbol);
+    }
     return mathGroup
   }
   // Check if it is possible to consolidate elements into a single <mi> element.
@@ -8909,32 +8939,7 @@ const mathmlBuilder$6 = (group, style) => {
     mpadded.setAttribute("lspace", "0");
     return mpadded
   }
-  let canConsolidate = mathGroup.children[0].type === "mo";
-  for (let i = 1; i < mathGroup.children.length; i++) {
-    if (mathGroup.children[i].type === "mo" && font === "boldsymbol") {
-      mathGroup.children[i].style.fontWeight = "bold";
-    }
-    if (mathGroup.children[i].type !== "mi") { canConsolidate = false; }
-    const localVariant = mathGroup.children[i].attributes &&
-      mathGroup.children[i].attributes.mathvariant || "";
-    if (localVariant !== "normal") { canConsolidate = false; }
-  }
-  if (!canConsolidate) { return mathGroup }
-  // Consolidate the <mi> elements.
-  const mi = mathGroup.children[0];
-  for (let i = 1; i < mathGroup.children.length; i++) {
-    mi.children.push(mathGroup.children[i].children[0]);
-  }
-  if (mi.attributes.mathvariant && mi.attributes.mathvariant === "normal") {
-    // Workaround for a Firefox bug that renders spurious space around
-    // a <mi mathvariant="normal">
-    // Ref: https://bugs.webkit.org/show_bug.cgi?id=129097
-    // We insert a text node that contains a zero-width space and wrap in an mrow.
-    // TODO: Get rid of this <mi> workaround when the Firefox bug is fixed.
-    const bogus = new MathNode("mtext", new TextNode("\u200b"));
-    return new MathNode("mrow", [bogus, mi])
-  }
-  return mi
+  return mathGroup
 };
 
 const fontAliases = {
@@ -11661,11 +11666,13 @@ defineFunctionBuilders({
       }
     }
     const text = makeText(ch, group.mode, style);
-    const variant = getVariant(group, style) || "normal";
+    let variant = getVariant(group, style) || "normal";
 
     let node;
     if (numberRegEx.test(group.text)) {
       const tag = group.mode === "text" ? "mtext" : "mn";
+      // LaTeX \boldsymbol renders digits upright bold, like \mathbf.
+      if (style.font === "boldsymbol" && variant === "bold-italic") { variant = "bold"; }
       if (variant === "italic" || variant === "bold-italic") {
         return italicNumber(text, variant, tag)
       } else {
@@ -12126,6 +12133,26 @@ const implicitCommands = {
   "\\nolimits": true // Parser.js
 };
 
+/**
+ * Check that the first token `{` is matched by the last token `}`,
+ * so the braces enclose the whole argument (`{a}` or `{{a}^{b}}`,
+ * but not `{a}^{b}` or `{a}{b}`).
+ */
+const isOneGroup = tokens => {
+  let depth = 0;
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (tokens[i].text === "{") {
+      ++depth;
+    } else if (tokens[i].text === "}") {
+      --depth;
+      if (depth === 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
 class MacroExpander {
   constructor(input, settings, mode) {
     this.settings = settings;
@@ -12298,7 +12325,8 @@ class MacroExpander {
     } while (depth !== 0 || isDelimited);
     // If the argument found ... has the form ‘{<nested tokens>}’,
     // ... the outermost braces enclosing the argument are removed
-    if (start.text === "{" && tokens[tokens.length - 1].text === "}") {
+    if (start.text === "{" && tokens[tokens.length - 1].text === "}" &&
+      isOneGroup(tokens)) {
       tokens.pop();
       tokens.shift();
     }
