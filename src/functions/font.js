@@ -2,6 +2,7 @@ import defineFunction, { normalizeArgument } from "../defineFunction"
 import * as mml from "../buildMathML"
 import * as mathMLTree from "../mathMLTree"
 import { variantChar } from "../replace"
+import { exitDelimiterPair } from "./delimiter"
 
 const varNameFonts = ["mathrm", "mathit"];
 
@@ -151,6 +152,7 @@ defineFunction({
   },
   handler: ({ parser, funcName, breakOnTokenText }, args) => {
     const { mode } = parser;
+    exitDelimiterPair(parser, breakOnTokenText);
     const body = parser.parseExpression(true, breakOnTokenText, true);
     const fontStyle = `math${funcName.slice(1)}`;
 

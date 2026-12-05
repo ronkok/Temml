@@ -1,6 +1,7 @@
 import defineFunction from "../defineFunction";
 import { wrapWithMstyle } from "../mathMLTree"
 import * as mml from "../buildMathML";
+import { exitDelimiterPair } from "./delimiter"
 
 // The size mappings are taken from TeX with \normalsize=10pt.
 // We don't have to track script level. MathML does that.
@@ -44,6 +45,7 @@ defineFunction({
       // eslint-disable-next-line no-console
       console.log(`Temml strict-mode warning: Command ${funcName} is invalid in math mode.`)
     }
+    exitDelimiterPair(parser, breakOnTokenText);
     const body = parser.parseExpression(false, breakOnTokenText, true);
     return {
       type: "sizing",
