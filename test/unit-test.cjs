@@ -564,6 +564,34 @@ const test = () => {
   new Expect(temml.renderToString(r`\mathrm{d}\sin`)).toContain('<mspace width="0.1667em">')
   new Expect(temml.renderToString(r`\mathrm{d}\left(\sin \right)`)).toNotContain('<mspace width="0.1667em">')
 
+  assertion = "A math operator should get a leading thin space after an ord-like group (issue 144)"
+  // The leading space sits right before the operator name. (A trailing space always follows it.)
+  const leadSin = '<mspace width="0.1667em"></mspace><mi>sin</mi>'
+  new Expect(temml.renderToString(r`g(x)\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`e^{g(x)\sin x}`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`\{x\}\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`x^2\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`(x)^2\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`\frac12\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`\sqrt2\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`\hat x\sin x`)).toContain(leadSin)
+  new Expect(temml.renderToString(r`x^2\operatorname{sgn} x`)).toContain('<mspace width="0.1667em"></mspace><mi>sgn</mi>')
+
+  assertion = "A math operator should not get a leading thin space after an open, bin, rel, or unary sign"
+  new Expect(temml.renderToString(r`(\sin x)`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`a-\sin x`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`a=\sin x`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`a=^b\sin x`)).toNotContain(leadSin)
+  // Temml deliberately departs from TeX here. No space after a unary minus.
+  new Expect(temml.renderToString(r`a=-\sin x`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`-\sin x`)).toNotContain(leadSin)
+
+  assertion = "A math operator after another operator with scripts should not get a doubled space"
+  new Expect(temml.renderToString(r`\lim_x\sin x`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`\sum_i\sin x`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`\int_0^1\sin x`)).toNotContain(leadSin)
+  new Expect(temml.renderToString(r`\log\log x`)).toNotContain('<mspace width="0.1667em"></mspace><mi>log</mi>')
+
   assertion = "A function parser should work"
   new Expect(r`\div`).toParse();
   new Expect(r`\blue x`).toParse();

@@ -221,7 +221,9 @@ export default class Parser {
       }
       body.push(atom);
       // Keep a record of the atom type, so that op.js can set correct spacing.
-      this.prevAtomType = atom.type === "atom" ? atom.family : atom.type;
+      // For x^2, \lim_x, etc., spacing depends on the base, not the scripts.
+      const node = atom.type === "supsub" && atom.base ? atom.base : atom;
+      this.prevAtomType = node.type === "atom" ? node.family : node.type;
     }
     if (this.mode === "text") {
       this.formLigatures(body);
