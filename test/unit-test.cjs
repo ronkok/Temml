@@ -2589,6 +2589,16 @@ const test = () => {
   new Expect(temml.renderToString('[0,1)+(x)').match(/fence="true"/g) || []).toHaveLength(2)
   new Expect(temml.renderToString(r`f(x)\over g(y)`).match(/fence="true"/g) || []).toHaveLength(4)
 
+  assertion = "Unmatched delimiters should not replay macro definitions"
+  new Expect(temml.renderToString(r`\newcommand\foo{x} [0,1) \foo`))
+    .toBe(temml.renderToString('[0,1) x'))
+  new Expect(temml.renderToString(r`\let\a\lvert \def\lvert{x} \a`))
+    .toBe(temml.renderToString(r`\lvert`))
+  new Expect(temml.renderToString(r`\let\a\langle \let\langle\rangle \a`))
+    .toBe(temml.renderToString(r`\langle`))
+  new Expect(temml.renderToString(r`\newcommand\foo{x} (0,1] + f(x) \foo`))
+    .toBe(temml.renderToString('(0,1] + f(x) x'))
+
   console.log("Number of tests:    " + numTests)
   console.log("Number of failures: " + numFailures)
 }
