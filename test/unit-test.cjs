@@ -864,6 +864,18 @@ const test = () => {
   node = parse(overline)[0];
   new Expect(node.type).toBe("enclose");
 
+  assertion = "Overlines and underlines should draw a rule around the base"
+  markup = temml.renderToString(r`1234\overline{5}`)
+  new Expect(markup).toMatch(/<mover accent="true" style="border-top:[^"]+"><mn>5<\/mn><mo stretchy="true" style="display:none;">‾<\/mo><\/mover>/)
+  markup = temml.renderToString(r`\underline{678}`)
+  new Expect(markup).toMatch(/<munder accentunder="true" style="border-bottom:[^"]+"><mn>678<\/mn><mo stretchy="true" style="display:none;">_<\/mo><\/munder>/)
+  markup = temml.renderToString(r`\underbar{gap}`)
+  new Expect(markup).toMatch(/<munder accentunder="true"[^>]*><mtext>gap<\/mtext>/)
+  new Expect(temml.renderToString(r`\overline{}`)).toBe("<math><mrow></mrow></math>")
+  new Expect(temml.renderToString(r`\underline{}`)).toBe("<math><mrow></mrow></math>")
+  markup = temml.renderToString(r`a\varlimsup b`)
+  new Expect(markup).toMatch(/<mspace width="0.1667em"><\/mspace>.*<mover accent="true"[^>]*><mtext>lim<\/mtext>.*<mspace width="0.1667em"><\/mspace>/)
+
   assertion = "A lap parser should work"
   new Expect(r`\rlap{\,/}{=}`).toParse();
   new Expect(r`\mathrlap{\,/}{=}`).toParse();
@@ -1453,7 +1465,7 @@ const test = () => {
   markup = temml.renderToString(r`\mathbf{\sqrt{+}}`).replace(mathTagRegEx, "")
   new Expect(markup).toBe(`<msqrt><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></msqrt>`);
   markup = temml.renderToString(r`\mathbf{\overline{+}}`).replace(mathTagRegEx, "")
-  new Expect(markup).toBe(`<menclose notation="top" class="tml-overline"><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></menclose>`);
+  new Expect(markup).toMatch(/^<mrow><mover accent="true"[^>]*><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">\+<\/mo>.*<\/mover><\/mrow>$/);
   markup = temml.renderToString(r`\mathrm{\sqrt{-}}`).replace(mathTagRegEx, "")
   new Expect(markup).toBe(`<msqrt><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo></msqrt>`);
   markup = temml.renderToString(r`\bm{\sqrt{+}}`).replace(mathTagRegEx, "")
