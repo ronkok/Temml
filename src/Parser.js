@@ -18,6 +18,7 @@ import unicodeSymbols from /*preval*/ "./unicodeSymbols";
 const binLeftCancellers = ["bin", "op", "open", "punct", "rel"];
 const sizeRegEx = /([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})/
 const textRegEx = /^ *\\text/
+const precomposedPrimes = ["\\dprime", "\\trprime", "\\qprime"];
 
 /**
  * This file contains the parser used to parse out a TeX expression from the
@@ -399,6 +400,10 @@ export default class Parser {
           // For each one, add another prime to the list
           primes.push(prime);
           this.consume();
+        }
+        const precomposed = precomposedPrimes[primes.length - 2];
+        if (precomposed) {
+          primes.splice(0, primes.length, { ...prime, text: precomposed });
         }
         // If there's a superscript following the primes, combine that
         // superscript in with the primes.
