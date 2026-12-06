@@ -6,18 +6,37 @@ import * as mml from "../buildMathML";
 
 const boxTags = ["\\boxed", "\\fcolorbox", "\\colorbox"];
 
+const buildLine = (group, style) => {
+  const body = mml.buildGroup(group.body, style)
+  if (body.type === "mrow" && body.children.length === 0) {
+    return body
+  }
+  const isOver = group.label === "\\overline"
+  const rule = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode(isOver ? "\u203e" : "_")])
+  rule.setAttribute("stretchy", "true")
+  rule.style.display = "none"
+  const line = new mathMLTree.MathNode(isOver ? "mover" : "munder", [body, rule])
+  line.setAttribute(isOver ? "accent" : "accentunder", "true")
+  // CSS browsers draw a rule that follows the base width. MathML consumers
+  // that ignore CSS can still render the stretchable accent.
+  if (isOver) {
+    line.style.borderTop = "0.065em solid"
+    line.style.paddingTop = "0.1em"
+  } else {
+    line.style.borderBottom = "0.065em solid"
+    line.style.paddingBottom = "0.1em"
+  }
+  // Keep the enclosing row so decorated operator names retain their usual spacing.
+  return new mathMLTree.MathNode("mrow", [line])
+}
+
 const mathmlBuilder = (group, style) => {
+  if (group.label === "\\overline" || group.label === "\\underline") {
+    return buildLine(group, style)
+  }
   const tag = boxTags.includes(group.label) ? "mrow" : "menclose"
   const node = new mathMLTree.MathNode(tag, [mml.buildGroup(group.body, style)])
   switch (group.label) {
-    case "\\overline":
-      node.setAttribute("notation", "top") // for Firefox & WebKit
-      node.classes.push("tml-overline")    // for Chromium
-      break
-    case "\\underline":
-      node.setAttribute("notation", "bottom")
-      node.classes.push("tml-underline")
-      break
     case "\\cancel":
       node.setAttribute("notation", "updiagonalstrike")
       node.children.push(new mathMLTree.MathNode("mrow", [], ["tml-cancel", "upstrike"]))
