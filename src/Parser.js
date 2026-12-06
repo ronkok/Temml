@@ -9,7 +9,7 @@ import { uSubsAndSups, unicodeSubRegEx } from "./unicodeSupOrSub"
 import { asciiFromScript } from "./asciiFromScript"
 import SourceLocation from "./SourceLocation";
 import { Token } from "./Token";
-import { isDelimiter } from "./functions/delimiter"
+import { groupDelimiterPairs, isDelimiter } from "./functions/delimiter"
 
 // Pre-evaluate both modules as unicodeSymbols require String.normalize()
 import unicodeAccents from /*preval*/ "./unicodeAccents";
@@ -234,6 +234,7 @@ export default class Parser {
    * then the expression is ambiguous.  This can be resolved by adding {}.
    */
   handleInfixNodes(body) {
+    const groupPairs = this.mode === "math" && this.settings.wrapDelimiterPairs;
     let overIndex = -1;
     let funcName;
 
@@ -251,8 +252,12 @@ export default class Parser {
       let numerNode;
       let denomNode;
 
-      const numerBody = body.slice(0, overIndex);
-      const denomBody = body.slice(overIndex + 1);
+      let numerBody = body.slice(0, overIndex);
+      let denomBody = body.slice(overIndex + 1);
+      if (groupPairs) {
+        numerBody = groupDelimiterPairs(numerBody);
+        denomBody = groupDelimiterPairs(denomBody);
+      }
 
       if (numerBody.length === 1 && numerBody[0].type === "ordgroup") {
         numerNode = numerBody[0];
@@ -274,7 +279,7 @@ export default class Parser {
       }
       return [node];
     } else {
-      return body;
+      return groupPairs ? groupDelimiterPairs(body) : body;
     }
   }
 

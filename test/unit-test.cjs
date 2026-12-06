@@ -2573,6 +2573,22 @@ const test = () => {
   new Expect(r`\pdv*{\mathbf{B}}{t}`).toParseLike(r`\frac{\partial}{\partial t} \mathbf{B}`)
   new Expect(r`\pdv{f}{x,y}`).toParseLike(r`\frac{\partial^2 f}{\partial x\,\partial y}`)
 
+  assertion = "A delimiter size command should consume only its delimiter"
+  new Expect(temml.renderToString(r`\big(a)`)).toContain('minsize="1.2em"')
+  new Expect(temml.renderToString(r`\Big[]`)).toContain('minsize="1.8em"')
+  new Expect(temml.renderToString(r`\big{(}x\big{)}`)).toContain('minsize="1.2em"')
+
+  assertion = "Ordinary delimiters should preserve TeX scope"
+  new Expect(temml.renderToString(r`f(1\over2)`)).toMatch(/^<math><mfrac>/)
+  new Expect(temml.renderToString(r`(\bf a) b`)).toContain('<mi>𝐛</mi>')
+
+  assertion = "Matched delimiters should group in MathML"
+  new Expect(temml.renderToString('f(x)^2')).toContain('<msup><mrow><mo fence="true"')
+  new Expect(temml.renderToString('a[(b)]').match(/fence="true"/g) || []).toHaveLength(4)
+  new Expect(temml.renderToString('[0,1)')).toContain('<mn>0,1</mn>')
+  new Expect(temml.renderToString('[0,1)+(x)').match(/fence="true"/g) || []).toHaveLength(2)
+  new Expect(temml.renderToString(r`f(x)\over g(y)`).match(/fence="true"/g) || []).toHaveLength(4)
+
   console.log("Number of tests:    " + numTests)
   console.log("Number of failures: " + numFailures)
 }

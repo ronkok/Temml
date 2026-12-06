@@ -60,6 +60,37 @@ export const leftToRight = {
 export const leftDelimiterNames = new Set(Object.keys(leftToRight));
 export const rightDelimiterNames = new Set(Object.values(leftToRight));
 
+// Group delimiters only after parsing has determined the scope of TeX commands
+// such as \over and \bf. Ordinary parentheses do not begin or end a TeX group.
+export function groupDelimiterPairs(body) {
+  if (body.length < 2) return body;
+
+  const grouped = [];
+  const openings = [];
+  for (const node of body) {
+    const symbol = node.type === "supsub" ? node.base : node;
+    const opening = openings[openings.length - 1];
+    if (symbol?.type === "atom" && symbol.family === "open" &&
+        node === symbol && leftDelimiterNames.has(symbol.text)) {
+      openings.push(grouped.length);
+    } else if (opening !== undefined && symbol?.type === "atom" &&
+        symbol.family === "close" && leftToRight[grouped[opening].text] === symbol.text) {
+      openings.pop();
+      const delimiter = {
+        type: "delimiter",
+        mode: symbol.mode,
+        left: grouped[opening].text,
+        body: grouped.splice(opening + 1),
+        right: symbol.text
+      };
+      grouped[opening] = node === symbol ? delimiter : { ...node, base: delimiter };
+      continue;
+    }
+    grouped.push(node);
+  }
+  return grouped;
+}
+
 const delimiters = new Set([
   "(",
   "\\lparen",
@@ -350,36 +381,13 @@ defineFunction({
         text: funcName,
         loc: token.loc
       }
-    } else if (!parser.settings.wrapDelimiterPairs) {
-      // Treat this token as an ordinary symbol.
-      return {
-        type: "atom",
-        mode: "math",
-        family: "open",
-        loc: token.loc,
-        text: funcName
-      };
     }
-    // Otherwise, try to wrap a pair of delimiters with an <mrow>.
-    const rightDelim = leftToRight[funcName];
-    // Parse the inner expression, looking for the corresponding right delimiter.
-    const body = parser.parseExpression(false, rightDelim, false);
-    const nextToken = parser.fetch().text;
-
-    if (nextToken !== rightDelim) {
-      // We were unable to find a matching right delimiter.
-      // Throw control back to renderToMathMLTree.
-      // It will reparse the entire expression with wrapDelimiterPairs set to false.
-      throw new ParseError("Unmatched delimiter");
-    }
-    parser.consume();
-
     return {
-      type: "delimiter",
-      mode: parser.mode,
-      body,
-      left: funcName,
-      right: rightDelim
+      type: "atom",
+      mode: "math",
+      family: "open",
+      loc: token.loc,
+      text: funcName
     };
   },
   mathmlBuilder: (group, style) => {
