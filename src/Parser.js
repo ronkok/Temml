@@ -9,7 +9,7 @@ import { uSubsAndSups, unicodeSubRegEx } from "./unicodeSupOrSub"
 import { asciiFromScript } from "./asciiFromScript"
 import SourceLocation from "./SourceLocation";
 import { Token } from "./Token";
-import { isDelimiter, exitDelimiterPair } from "./functions/delimiter"
+import { isDelimiter } from "./functions/delimiter"
 
 // Pre-evaluate both modules as unicodeSymbols require String.normalize()
 import unicodeAccents from /*preval*/ "./unicodeAccents";
@@ -215,9 +215,6 @@ export default class Parser {
       } else if (atom.type === "internal") {
         // Internal nodes do not appear in parse tree
         continue;
-      } else if (atom.type === "infix") {
-        // E.g. f(1\over 2). In TeX, \over is not stopped by a right delimiter.
-        exitDelimiterPair(this, breakOnTokenText);
       }
       body.push(atom);
       // Keep a record of the atom type, so that op.js can set correct spacing.

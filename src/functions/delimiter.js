@@ -60,16 +60,6 @@ export const leftToRight = {
 export const leftDelimiterNames = new Set(Object.keys(leftToRight));
 export const rightDelimiterNames = new Set(Object.values(leftToRight));
 
-// TeX does not treat a pair of delimiters as a group. So if an old-style switch
-// (\bf, \color, \displaystyle, etc.) or an infix (\over, etc.) would otherwise end
-// at a paired right delimiter, abandon the pairing. renderToMathMLTree will
-// then reparse the entire expression with wrapDelimiterPairs set to false.
-export const exitDelimiterPair = (parser, breakOnTokenText) => {
-  if (parser.settings.wrapDelimiterPairs && rightDelimiterNames.has(breakOnTokenText)) {
-    throw new ParseError("Unmatched delimiter");
-  }
-};
-
 const delimiters = new Set([
   "(",
   "\\lparen",
@@ -184,9 +174,7 @@ const makeFenceMo = (delim, mode, form, isStretchy) => {
   const node = new mathMLTree.MathNode("mo", [mml.makeText(text, mode)]);
   node.setAttribute("fence", "true");
   node.setAttribute("form", form);
-  if (isStretchy !== null) {
-    node.setAttribute("stretchy", isStretchy ? "true" : "false");
-  }
+  node.setAttribute("stretchy", isStretchy ? "true" : "false");
   return node;
 };
 
@@ -215,12 +203,6 @@ defineFunction({
     argTypes: ["primitive"]
   },
   handler: (context, args) => {
-    if (args[0].type === "delimiter") {
-      // E.g. \big(a). The paired delimiter function has already consumed the
-      // body and the right delimiter. Apply the size to the left delimiter.
-      args[0].leftSize = delimiterSizes[context.funcName].size;
-      return args[0]
-    }
     const delim = checkDelimiter(args[0], context);
 
     const delimNode = {
@@ -404,14 +386,7 @@ defineFunction({
     assertParsed(group);
     const inner = mml.buildExpression(group.body, style);
 
-    const leftNode = makeFenceMo(group.left, group.mode, "prefix",
-      group.leftSize ? null : false);
-    if (group.leftSize) {
-      // E.g. \big(a). The left delimiter is sized; the right one is not.
-      leftNode.setAttribute("symmetric", "true");
-      leftNode.setAttribute("minsize", sizeToMaxHeight[group.leftSize] + "em");
-      leftNode.setAttribute("maxsize", sizeToMaxHeight[group.leftSize] + "em");
-    }
+    const leftNode = makeFenceMo(group.left, group.mode, "prefix", false);
     inner.unshift(leftNode);
 
     const rightNode = makeFenceMo(group.right, group.mode, "postfix", false);

@@ -863,18 +863,6 @@ const test = () => {
   new Expect(r`( x + y`).toParse();
   new Expect(r`(a, b]`).toParse();
   new Expect(r`\langle \phi \vert`).toParse();
-  assertion = "A delimiter parser should apply a \\big size to a paired delimiter"
-  markup = temml.renderToString(r`\big(a)`).replace(mathTagRegEx, "");
-  new Expect(markup).toBe('<mrow><mo fence="true" form="prefix" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>a</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow>');
-  new Expect(r`\Big[]`).toParse();
-  new Expect(r`f\big\{a\}^2`).toParse();
-  assertion = "A delimiter parser should not stop the scope of \\over or \\bf at a paired delimiter"
-  markup = temml.renderToString(r`f(1\over2)`).replace(mathTagRegEx, "");
-  new Expect(markup).toContain('<mfrac><mrow><mi>f</mi>');
-  markup = temml.renderToString(r`(\bf a) b`).replace(mathTagRegEx, "");
-  new Expect(markup).toContain('<mi>𝐛</mi>');
-  markup = temml.renderToString(r`\left(\bf a\right) b`).replace(mathTagRegEx, "");
-  new Expect(markup).toContain('<mi>b</mi>');
 
   assertion = "A delimiter sizing parser should work"
   const normalDelim = r`\bigl |`;

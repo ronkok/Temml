@@ -1,7 +1,6 @@
 import defineFunction from "../defineFunction";
 import { wrapWithMstyle } from "../mathMLTree"
 import * as mml from "../buildMathML";
-import { exitDelimiterPair } from "./delimiter"
 
 const styleMap = {
   display: 0,
@@ -27,7 +26,6 @@ defineFunction({
   },
   handler({ breakOnTokenText, funcName, parser }, args) {
     // parse out the implicit body
-    exitDelimiterPair(parser, breakOnTokenText);
     const body = parser.parseExpression(true, breakOnTokenText, true);
 
     const scriptLevel = funcName.slice(1, funcName.length - 5);

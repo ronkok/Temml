@@ -4224,7 +4224,7 @@ defineMacro("\\odv@next", "\\frac{\\mathrm{d}}{\\mathrm{d}#2}#1");
 defineMacro("\\pdv", "\\@ifstar\\pdv@next\\pdv@numerator");
 
 const pdvHelper = args => {
-  const numerator = args[0][0].text;
+  const numerator = stringFromArg(args[0]);
   const denoms = stringFromArg(args[1]).split(",");
   const power = String(denoms.length);
   const numOp = power === "1" ? "\\partial" : `\\partial^${power}`;
@@ -6101,6 +6101,7 @@ defineMacro("\\weierp", "\\wp");
  *  This file has been revised from the original in the following ways:
  *  1. The interface is changed so that it can be called from Temml, not MathJax.
  *  2. \Re and \Im are not used, to avoid conflict with existing LaTeX letters.
+ *  3. \pdv is not included, to avoid conflict with \pdv from the LaTeX derivative package.
  *
  *  This revision of the file is released under the MIT license.
  *  https://mit-license.org/
@@ -8305,18 +8306,37 @@ defineFunction({
 
 const boxTags = ["\\boxed", "\\fcolorbox", "\\colorbox"];
 
+const buildLine = (group, style) => {
+  const body = buildGroup$1(group.body, style);
+  if (body.type === "mrow" && body.children.length === 0) {
+    return body
+  }
+  const isOver = group.label === "\\overline";
+  const rule = new MathNode("mo", [new TextNode(isOver ? "\u203e" : "_")]);
+  rule.setAttribute("stretchy", "true");
+  rule.style.display = "none";
+  const line = new MathNode(isOver ? "mover" : "munder", [body, rule]);
+  line.setAttribute(isOver ? "accent" : "accentunder", "true");
+  // CSS browsers draw a rule that follows the base width. MathML consumers
+  // that ignore CSS can still render the stretchable accent.
+  if (isOver) {
+    line.style.borderTop = "0.065em solid";
+    line.style.paddingTop = "0.1em";
+  } else {
+    line.style.borderBottom = "0.065em solid";
+    line.style.paddingBottom = "0.1em";
+  }
+  // Keep the enclosing row so decorated operator names retain their usual spacing.
+  return new MathNode("mrow", [line])
+};
+
 const mathmlBuilder$7 = (group, style) => {
+  if (group.label === "\\overline" || group.label === "\\underline") {
+    return buildLine(group, style)
+  }
   const tag = boxTags.includes(group.label) ? "mrow" : "menclose";
   const node = new MathNode(tag, [buildGroup$1(group.body, style)]);
   switch (group.label) {
-    case "\\overline":
-      node.setAttribute("notation", "top"); // for Firefox & WebKit
-      node.classes.push("tml-overline");    // for Chromium
-      break
-    case "\\underline":
-      node.setAttribute("notation", "bottom");
-      node.classes.push("tml-underline");
-      break
     case "\\cancel":
       node.setAttribute("notation", "updiagonalstrike");
       node.children.push(new MathNode("mrow", [], ["tml-cancel", "upstrike"]));
@@ -10230,7 +10250,8 @@ const ordAtomTypes = ["textord", "mathord", "atom"];
 const noSuccessor = ["\\smallint"];
 
 // Math operators (e.g. \sin) need a space between these types and themselves:
-const ordTypes = ["textord", "mathord", "ordgroup", "close", "leftright", "font"];
+const ordTypes = ["textord", "mathord", "ordgroup", "close", "leftright", "font",
+  "delimiter", "supsub", "genfrac", "sqrt", "accent"];
 
 // NOTE: Unlike most `builders`s, this one handles not only "op", but also
 // "supsub" since some of them (like \int) can affect super/subscripting.
@@ -13252,7 +13273,9 @@ class Parser {
       }
       body.push(atom);
       // Keep a record of the atom type, so that op.js can set correct spacing.
-      this.prevAtomType = atom.type === "atom" ? atom.family : atom.type;
+      // For x^2, \lim_x, etc., spacing depends on the base, not the scripts.
+      const node = atom.type === "supsub" && atom.base ? atom.base : atom;
+      this.prevAtomType = node.type === "atom" ? node.family : node.type;
     }
     if (this.mode === "text") {
       this.formLigatures(body);

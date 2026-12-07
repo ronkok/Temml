@@ -3,7 +3,6 @@ import * as mathMLTree from "../mathMLTree"
 import { assertNodeType } from "../parseNode"
 import ParseError from "../ParseError"
 import * as mml from "../buildMathML"
-import { exitDelimiterPair } from "./delimiter"
 
 // Helpers
 const htmlRegEx = /^(#[a-f0-9]{3}|#?[a-f0-9]{6})$/i
@@ -216,7 +215,6 @@ defineFunction({
       color = validateColor(assertNodeType(args[0], "raw").string, parser.gullet.macros, token)
     }
 
-    exitDelimiterPair(parser, breakOnTokenText);
     // Parse out the implicit body that should be colored.
     const body = parser.parseExpression(true, breakOnTokenText, true)
 
