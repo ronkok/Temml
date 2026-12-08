@@ -8342,20 +8342,16 @@ const buildLine = (group, style) => {
     return body
   }
   const isOver = group.label === "\\overline";
+  // U+203E's Unicode name, "overline", reads well in a screen reader.
   const rule = new MathNode("mo", [new TextNode(isOver ? "\u203e" : "_")]);
   rule.setAttribute("stretchy", "true");
-  rule.style.display = "none";
+  // line is rendered by Gecko or non-browser user agents.
   const line = new MathNode(isOver ? "mover" : "munder", [body, rule]);
   line.setAttribute(isOver ? "accent" : "accentunder", "true");
-  // CSS browsers draw a rule that follows the base width. MathML consumers
-  // that ignore CSS can still render the stretchable accent.
-  if (isOver) {
-    line.style.borderTop = "0.065em solid";
-    line.style.paddingTop = "0.1em";
-  } else {
-    line.style.borderBottom = "0.065em solid";
-    line.style.paddingBottom = "0.1em";
-  }
+  // Firefox stretches the <mo> to the base width, so it renders the <mo>.
+  // Chromium and WebKit do not stretch it reliably. For them, the Temml CSS
+  // hides the <mo> and draws a border instead.
+  line.classes.push(isOver ? "tml-overline" : "tml-underline");
   // Keep the enclosing row so decorated operator names retain their usual spacing.
   return new MathNode("mrow", [line])
 };
@@ -13108,6 +13104,7 @@ var unicodeSymbols = {
 const binLeftCancellers = ["bin", "op", "open", "punct", "rel"];
 const sizeRegEx = /([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})/;
 const textRegEx = /^ *\\text/;
+const precomposedPrimes = ["\\dprime", "\\trprime", "\\qprime"];
 
 /**
  * This file contains the parser used to parse out a TeX expression from the
@@ -13496,6 +13493,10 @@ class Parser {
           // For each one, add another prime to the list
           primes.push(prime);
           this.consume();
+        }
+        const precomposed = precomposedPrimes[primes.length - 2];
+        if (precomposed) {
+          primes.splice(0, primes.length, { ...prime, text: precomposed });
         }
         // If there's a superscript following the primes, combine that
         // superscript in with the primes.
