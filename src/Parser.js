@@ -236,7 +236,7 @@ export default class Parser {
    * then the expression is ambiguous.  This can be resolved by adding {}.
    */
   handleInfixNodes(body) {
-    const groupPairs = this.mode === "math" && this.settings.wrapDelimiterPairs;
+    const groupPairs = this.mode === "math";
     let overIndex = -1;
     let funcName;
 

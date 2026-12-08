@@ -882,7 +882,8 @@ const test = () => {
   new Expect(smallParse.size).toBe(1);
   new Expect(bigParse.size).toBe(4);
   const subBaseDelimParseNode = parse(r`\Big)^2`)[0];
-  new Expect(subBaseDelimParseNode.base.type).toBe('ordgroup') // not 'delimisizing'
+  // supsub.js, not the parser, wraps an unpaired sized delimiter for Chromium.
+  new Expect(subBaseDelimParseNode.base.type).toBe('delimsizing')
   new Expect(r`\bigg{(}`).toParse(); // Delimiter sizing works with argument inside braces
   new Expect(r`\bigg{(}`).toParseLike(r`\bigg(`);
 
@@ -2617,6 +2618,22 @@ const test = () => {
   new Expect(temml.renderToString(r`\big(a)`)).toContain('minsize="1.2em"')
   new Expect(temml.renderToString(r`\Big[]`)).toContain('minsize="1.8em"')
   new Expect(temml.renderToString(r`\big{(}x\big{)}`)).toContain('minsize="1.2em"')
+
+  assertion = "A sized delimiter should pair with its partner as a fence"
+  new Expect(temml.renderToString(r`\big(a)`)).toContain('<mrow><mo fence="true" form="prefix" symmetric="true" minsize="1.2em"')
+  new Expect(temml.renderToString(r`\big(a)`)).toContain('<mo fence="true" form="postfix" stretchy="false">)</mo></mrow>')
+  new Expect(temml.renderToString(r`\bigl(a\bigr)`).match(/fence="true"/g) || []).toHaveLength(2)
+  new Expect(temml.renderToString(r`(a\Big)`)).toContain('<mo fence="true" form="postfix" symmetric="true" minsize="1.8em"')
+  new Expect(temml.renderToString(r`\bigl\langle a \bigr\rangle`).match(/fence="true"/g) || []).toHaveLength(2)
+  new Expect(temml.renderToString(r`\big(a`)).toContain('fence="false"')
+  new Expect(temml.renderToString(r`\bigm( a)`)).toContain('fence="false"')
+
+  assertion = "A script on a sized closing delimiter should apply to the pair"
+  new Expect(temml.renderToString(r`\Bigl( \frac a b \Bigr)^2`)).toMatch(/^<math><msup><mrow><mo fence="true" form="prefix"/)
+  new Expect(temml.renderToString(r`\Bigl( \frac a b \Bigr)^2`)).toContain('form="postfix" symmetric="true" minsize="1.8em" maxsize="1.8em">)</mo></mrow><mn>2</mn></msup>')
+  new Expect(temml.renderToString(r`\big(x\big)_i`)).toMatch(/^<math><msub><mrow><mo fence="true"/)
+  // An unpaired sized delimiter in a supsub base keeps the Chromium workaround.
+  new Expect(temml.renderToString(r`\Bigr)^2`)).toContain('maxsize="1.8em">)</mo><mrow></mrow></mrow><mn>2</mn></msup>')
 
   assertion = "Ordinary delimiters should preserve TeX scope"
   new Expect(temml.renderToString(r`f(1\over2)`)).toMatch(/^<math><mfrac>/)

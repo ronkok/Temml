@@ -51,6 +51,11 @@ defineFunctionBuilders({
     const children = group.stack && group.base.body.length === 1
       ? [mml.buildGroup(group.base.body[0], style)]
       : [mml.buildGroup(group.base, style)];
+    if (group.base && group.base.type === "delimsizing") {
+      // Chromium mis-renders an unpaired sized delimiter if it is the base of a supsub.
+      // So wrap it in an <mrow>, along with an empty <mrow>.
+      children[0] = new mathMLTree.MathNode("mrow", [children[0], new mathMLTree.MathNode("mrow")])
+    }
 
     // Note regarding scriptstyle level.
     // (Sub|super)scripts should not shrink beyond MathML scriptlevel 2 aka \scriptscriptstyle

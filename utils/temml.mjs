@@ -247,7 +247,6 @@ class Settings {
       : [Infinity, Infinity]
     );
     this.maxExpand = Math.max(0, deflt(options, "maxExpand", 1000)); // number
-    this.wrapDelimiterPairs = true; // boolean
   }
 
   /**
@@ -7924,7 +7923,66 @@ const leftToRight = {
 };
 
 const leftDelimiterNames = new Set(Object.keys(leftToRight));
-new Set(Object.values(leftToRight));
+const rightDelimiterNames = new Set(Object.values(leftToRight));
+
+// If a node can be one end of a delimiter pair, return its text, its size (if any),
+// and whether it can open or close a pair. Otherwise, return null.
+const delimiterEnd = node => {
+  if (!node) { return null }
+  if (node.type === "atom" && (node.family === "open" || node.family === "close")) {
+    return {
+      text: node.text,
+      open: node.family === "open" && leftDelimiterNames.has(node.text),
+      close: node.family === "close"
+    }
+  }
+  if (node.type === "delimsizing" && node.mclass !== "mrel") {
+    // E.g. \big(. \bigl can only open, \bigr can only close, and \big can do either.
+    return {
+      text: node.delim,
+      size: node.size,
+      open: node.mclass !== "mclose" && leftDelimiterNames.has(node.delim),
+      close: node.mclass !== "mopen" && rightDelimiterNames.has(node.delim)
+    }
+  }
+  return null
+};
+
+// Group delimiters only after parsing has determined the scope of TeX commands
+// such as \over and \bf. Ordinary parentheses do not begin or end a TeX group.
+function groupDelimiterPairs(body) {
+  if (body.length < 2) { return body }
+
+  const grouped = [];
+  const openings = [];
+  for (const node of body) {
+    // A closing delimiter may carry a script, e.g. f(x)^2
+    const symbol = node.type === "supsub" ? node.base : node;
+    const end = delimiterEnd(symbol);
+    const top = openings[openings.length - 1];
+    if (end && end.close && top && leftToRight[top.text] === end.text) {
+      openings.pop();
+      const delimiter = {
+        type: "delimiter",
+        mode: symbol.mode,
+        left: top.text,
+        leftSize: top.size,
+        body: grouped.splice(top.index + 1),
+        right: end.text,
+        rightSize: end.size
+      };
+      grouped[top.index] = node === symbol
+        ? delimiter
+        : Object.assign({}, node, { base: delimiter });
+      continue;
+    }
+    if (end && end.open && node === symbol) {
+      openings.push({ index: grouped.length, text: end.text, size: end.size });
+    }
+    grouped.push(node);
+  }
+  return grouped;
+}
 
 const delimiters = new Set([
   "(",
@@ -8035,12 +8093,20 @@ function checkDelimiter(delim, context) {
 //                               /         \
 const needExplicitStretch = new Set(["\u002F", "\u005C", "\\backslash", "\u2216", "\\vert", "|"]);
 
-const makeFenceMo = (delim, mode, form, isStretchy) => {
+const makeFenceMo = (delim, mode, form, isStretchy, size) => {
   const text = delim === "." ? "" : delim;
   const node = new MathNode("mo", [makeText(text, mode)]);
   node.setAttribute("fence", "true");
   node.setAttribute("form", form);
-  node.setAttribute("stretchy", isStretchy ? "true" : "false");
+  if (size) {
+    // A sized delimiter in a pair, e.g. \big(a)
+    if (needExplicitStretch.has(delim)) { node.setAttribute("stretchy", "true"); }
+    node.setAttribute("symmetric", "true");
+    node.setAttribute("minsize", sizeToMaxHeight[size] + "em");
+    node.setAttribute("maxsize", sizeToMaxHeight[size] + "em");
+  } else {
+    node.setAttribute("stretchy", isStretchy ? "true" : "false");
+  }
   return node;
 };
 
@@ -8071,24 +8137,13 @@ defineFunction({
   handler: (context, args) => {
     const delim = checkDelimiter(args[0], context);
 
-    const delimNode = {
+    // If this delimiter is the base of a supsub, supsub.js works around a Chromium bug.
+    return {
       type: "delimsizing",
       mode: context.parser.mode,
       size: delimiterSizes[context.funcName].size,
       mclass: delimiterSizes[context.funcName].mclass,
       delim: delim.text
-    };
-    const nextToken = context.parser.fetch().text;
-    if (nextToken !== "^" && nextToken !== "_") {
-      return delimNode
-    } else {
-      // Chromium mis-renders a sized delim if it is the base of a supsub.
-      // So wrap it in a ordgroup.
-      return {
-        type: "ordgroup",
-        mode: "math",
-        body: [delimNode, { type: "ordgroup", mode: "math", body: [] }]
-      }
     }
   },
   mathmlBuilder: (group) => {
@@ -8216,46 +8271,23 @@ defineFunction({
         text: funcName,
         loc: token.loc
       }
-    } else if (!parser.settings.wrapDelimiterPairs) {
-      // Treat this token as an ordinary symbol.
-      return {
-        type: "atom",
-        mode: "math",
-        family: "open",
-        loc: token.loc,
-        text: funcName
-      };
     }
-    // Otherwise, try to wrap a pair of delimiters with an <mrow>.
-    const rightDelim = leftToRight[funcName];
-    // Parse the inner expression, looking for the corresponding right delimiter.
-    const body = parser.parseExpression(false, rightDelim, false);
-    const nextToken = parser.fetch().text;
-
-    if (nextToken !== rightDelim) {
-      // We were unable to find a matching right delimiter.
-      // Throw control back to renderToMathMLTree.
-      // It will reparse the entire expression with wrapDelimiterPairs set to false.
-      throw new ParseError("Unmatched delimiter");
-    }
-    parser.consume();
-
     return {
-      type: "delimiter",
-      mode: parser.mode,
-      body,
-      left: funcName,
-      right: rightDelim
+      type: "atom",
+      mode: "math",
+      family: "open",
+      loc: token.loc,
+      text: funcName
     };
   },
   mathmlBuilder: (group, style) => {
     assertParsed(group);
     const inner = buildExpression(group.body, style);
 
-    const leftNode = makeFenceMo(group.left, group.mode, "prefix", false);
+    const leftNode = makeFenceMo(group.left, group.mode, "prefix", false, group.leftSize);
     inner.unshift(leftNode);
 
-    const rightNode = makeFenceMo(group.right, group.mode, "postfix", false);
+    const rightNode = makeFenceMo(group.right, group.mode, "postfix", false, group.rightSize);
     if (group.body.length > 0) {
       const lastElement = group.body[group.body.length - 1];
       if (lastElement.type === "color" && !lastElement.isTextColor) {
@@ -11350,6 +11382,11 @@ defineFunctionBuilders({
     const children = group.stack && group.base.body.length === 1
       ? [buildGroup$1(group.base.body[0], style)]
       : [buildGroup$1(group.base, style)];
+    if (group.base && group.base.type === "delimsizing") {
+      // Chromium mis-renders an unpaired sized delimiter if it is the base of a supsub.
+      // So wrap it in an <mrow>, along with an empty <mrow>.
+      children[0] = new MathNode("mrow", [children[0], new MathNode("mrow")]);
+    }
 
     // Note regarding scriptstyle level.
     // (Sub|super)scripts should not shrink beyond MathML scriptlevel 2 aka \scriptscriptstyle
@@ -13289,6 +13326,7 @@ class Parser {
    * then the expression is ambiguous.  This can be resolved by adding {}.
    */
   handleInfixNodes(body) {
+    const groupPairs = this.mode === "math";
     let overIndex = -1;
     let funcName;
 
@@ -13306,8 +13344,12 @@ class Parser {
       let numerNode;
       let denomNode;
 
-      const numerBody = body.slice(0, overIndex);
-      const denomBody = body.slice(overIndex + 1);
+      let numerBody = body.slice(0, overIndex);
+      let denomBody = body.slice(overIndex + 1);
+      if (groupPairs) {
+        numerBody = groupDelimiterPairs(numerBody);
+        denomBody = groupDelimiterPairs(denomBody);
+      }
 
       if (numerBody.length === 1 && numerBody[0].type === "ordgroup") {
         numerNode = numerBody[0];
@@ -13329,7 +13371,7 @@ class Parser {
       }
       return [node];
     } else {
-      return body;
+      return groupPairs ? groupDelimiterPairs(body) : body;
     }
   }
 
@@ -14082,27 +14124,10 @@ const parseTree = function(toParse, settings) {
   if (!(typeof toParse === "string" || toParse instanceof String)) {
     throw new TypeError("Temml can only parse string typed expression")
   }
-  let tree;
-  let parser;
-  try {
-    parser = new Parser(toParse, settings);
-    // Blank out any \df@tag to avoid spurious "Duplicate \tag" errors
-    delete parser.gullet.macros.current["\\df@tag"];
-
-    tree = parser.parse();
-  } catch (error) {
-    if (error.toString() === "ParseError:  Unmatched delimiter") {
-      // Abandon the attempt to wrap delimiter pairs in an <mrow>.
-      // Try again, and put each delimiter into an <mo> element.
-      settings.wrapDelimiterPairs = false;
-      parser = new Parser(toParse, settings);
-      // Blank out any \df@tag to avoid spurious "Duplicate \tag" errors
-      delete parser.gullet.macros.current["\\df@tag"];
-      tree = parser.parse();
-    } else {
-      throw error;
-    }
-  }
+  const parser = new Parser(toParse, settings);
+  // Blank out any \df@tag to avoid spurious "Duplicate \tag" errors
+  delete parser.gullet.macros.current["\\df@tag"];
+  let tree = parser.parse();
 
   // LaTeX ignores a \tag placed outside an AMS environment.
   if (!(tree.length > 0 &&  tree[0].type && tree[0].type === "array" && tree[0].addEqnNum)) {
