@@ -12,20 +12,16 @@ const buildLine = (group, style) => {
     return body
   }
   const isOver = group.label === "\\overline"
+  // U+203E's Unicode name, "overline", reads well in a screen reader.
   const rule = new mathMLTree.MathNode("mo", [new mathMLTree.TextNode(isOver ? "\u203e" : "_")])
   rule.setAttribute("stretchy", "true")
-  rule.style.display = "none"
+  // line is rendered by Gecko or non-browser user agents.
   const line = new mathMLTree.MathNode(isOver ? "mover" : "munder", [body, rule])
   line.setAttribute(isOver ? "accent" : "accentunder", "true")
-  // CSS browsers draw a rule that follows the base width. MathML consumers
-  // that ignore CSS can still render the stretchable accent.
-  if (isOver) {
-    line.style.borderTop = "0.065em solid"
-    line.style.paddingTop = "0.1em"
-  } else {
-    line.style.borderBottom = "0.065em solid"
-    line.style.paddingBottom = "0.1em"
-  }
+  // Firefox stretches the <mo> to the base width, so it renders the <mo>.
+  // Chromium and WebKit do not stretch it reliably. For them, the Temml CSS
+  // hides the <mo> and draws a border instead.
+  line.classes.push(isOver ? "tml-overline" : "tml-underline")
   // Keep the enclosing row so decorated operator names retain their usual spacing.
   return new mathMLTree.MathNode("mrow", [line])
 }

@@ -895,9 +895,9 @@ const test = () => {
 
   assertion = "Overlines and underlines should draw a rule around the base"
   markup = temml.renderToString(r`1234\overline{5}`)
-  new Expect(markup).toMatch(/<mover accent="true" style="border-top:[^"]+"><mn>5<\/mn><mo stretchy="true" style="display:none;">‾<\/mo><\/mover>/)
+  new Expect(markup).toMatch(/<mover accent="true" class="tml-overline"><mn>5<\/mn><mo stretchy="true">‾<\/mo><\/mover>/)
   markup = temml.renderToString(r`\underline{678}`)
-  new Expect(markup).toMatch(/<munder accentunder="true" style="border-bottom:[^"]+"><mn>678<\/mn><mo stretchy="true" style="display:none;">_<\/mo><\/munder>/)
+  new Expect(markup).toMatch(/<munder accentunder="true" class="tml-underline"><mn>678<\/mn><mo stretchy="true">_<\/mo><\/munder>/)
   markup = temml.renderToString(r`\underbar{gap}`)
   new Expect(markup).toMatch(/<munder accentunder="true"[^>]*><mtext>gap<\/mtext>/)
   new Expect(temml.renderToString(r`\overline{}`)).toBe("<math><mrow></mrow></math>")
