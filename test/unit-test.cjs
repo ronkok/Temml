@@ -1177,6 +1177,15 @@ const test = () => {
   new Expect(r`x''''`).toParse();
   new Expect(r`x_2''`).toParse();
   new Expect(r`x''_2`).toParse();
+  assertion = "Apostrophe runs should use the corresponding prime glyphs"
+  new Expect(temml.renderToString("f'")).toBe(temml.renderToString(r`f^{\prime}`))
+  new Expect(temml.renderToString("f''")).toBe(temml.renderToString(r`f^{\dprime}`))
+  new Expect(temml.renderToString("f'''")).toBe(temml.renderToString(r`f^{\trprime}`))
+  new Expect(temml.renderToString("f''''")).toBe(temml.renderToString(r`f^{\qprime}`))
+  new Expect(temml.renderToString("x''_2")).toBe(temml.renderToString(r`x^{\dprime}_2`))
+  new Expect(temml.renderToString("x''^2")).toBe(temml.renderToString(r`x^{\dprime2}`))
+  new Expect(temml.renderToString("f'''''").match(/′/g)).toHaveLength(5)
+  assertion = "A TeX-compliant parser should work"
   new Expect(r`\sqrt^23`).toNotParse();
   new Expect(r`\frac^234`).toNotParse();
   new Expect(r`\frac2^34`).toNotParse();
