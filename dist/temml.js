@@ -250,7 +250,6 @@ var temml = (function () {
         : [Infinity, Infinity]
       );
       this.maxExpand = Math.max(0, deflt(options, "maxExpand", 1000)); // number
-      this.wrapDelimiterPairs = true; // boolean
     }
 
     /**
@@ -801,7 +800,7 @@ var temml = (function () {
     } else if (node.body) {
       width += estimatedWidth(node.body);
     } else if (node.type === "supsub") {
-      width += estimatedWidth(node.base);
+      if (node.base) { width += estimatedWidth(node.base); }
       if (node.sub) { width += 0.7 * estimatedWidth(node.sub); }
       if (node.sup) { width += 0.7 * estimatedWidth(node.sup); }
     } else if (node.type === "mathord" || node.type === "textord") {
@@ -2306,6 +2305,7 @@ var temml = (function () {
     const followingNode = expression[i + 1];
     return (node.type === "atom" && node.text === ",") &&
       // Don't consolidate if there is a space after the comma.
+      // (In strict mode, the caller never consolidates a bare comma. TeX compatibility.)
       node.loc && followingNode.loc && node.loc.end === followingNode.loc.start
   };
 
@@ -2359,7 +2359,8 @@ var temml = (function () {
         // Concatenate <mn>...</mn> followed by <mi>.</mi>
         lastGroup.children.push(...group.children);
         continue
-      } else if (lastGroup && lastGroup.type === "mn" && i < groupArray.length - 1 &&
+      } else if (!style.strict && lastGroup && lastGroup.type === "mn" &&
+        i < groupArray.length - 1 &&
         groupArray[i + 1].type === "mn" && isComma(expression, i)) {
         lastGroup.children.push(...group.children);
         continue
@@ -3391,6 +3392,49 @@ var temml = (function () {
     }
   };
 
+  const arrayNode = (body, numCols, arraycolsep) => {
+    return {
+      type: "array",
+      mode: "math",
+      body,
+      cols: new Array(numCols).fill({ type: "align", align: "c" }),
+      rowGaps: new Array(body.length - 1).fill(null),
+      hLinesBeforeRow: new Array(body.length + 1).fill().map(() => []),
+      envClasses: [],
+      scriptLevel: "text",
+      arraystretch: 1,
+      labels: new Array(body.length).fill(""),
+      arraycolsep
+    }
+  };
+
+  // The MathML equivalent of TeX \overset.
+  // It keeps the base aligned with the math centerline.
+  const overset = (baseBody, sup) => {
+    return {
+      type: "supsub",
+      mode: "math",
+      stack: true,
+      base: {
+        type: "op",   // The base of a TeX \overset
+        mode: "math",
+        limits: true,
+        alwaysHandleSupSub: true,
+        parentIsSupSub: true,
+        symbol: false,
+        suppressBaseShift: true,
+        body: baseBody
+      },
+      sup: {
+        type: "styling",
+        mode: "math",
+        scriptLevel: "text", // Must set this explicitly.
+        body: [sup]          // Default level is "script".
+      },
+      sub: null
+    }
+  };
+
   /*
    * A helper for \bordermatrix.
    * parseArray() has parsed the tokens as if the environment
@@ -3408,11 +3452,15 @@ var temml = (function () {
    * elements shifted out of the matrix. The left {matrix} also
    * contains \vphantom copies of the other {pmatrix} elements.
    * As before, this ensures consistent row heights of left and main.
+   *
+   * If the top left cell has content, the left {matrix} becomes the base
+   * of a second <mover>, whose top section holds the top left cell.
    */
 
   const bordermatrixParseTree = (matrix, delimiters) => {
     const body = matrix.body;
-    body[0].shift(); // dispose of top left cell
+    const topLeft = body[0].shift(); // TeX places this cell left of the headings.
+    const hasTopLeft = Boolean(topLeft && topLeft.body && topLeft.body.length > 0);
 
     // Create an array for the left column
     const leftColumnBody = new Array(body.length - 1).fill().map(() => []);
@@ -3432,6 +3480,26 @@ var temml = (function () {
     for (let j = 0; j < body[0].length; j++) {
       topRowBody[0].push(body[0][j]);
     }
+
+    // Create a top section for the left column. It holds the top left cell
+    // plus a \vphantom of the headings, to match the heading row height.
+    // Its \hphantom rows match the row count of the right top section and
+    // make it at least as wide as the left column.
+    const leftTopBody = new Array(body.length).fill().map(() => []);
+    if (hasTopLeft) {
+      leftTopBody[0].push(topLeft);
+      leftTopBody[0].push(phantom(topRowBody[0].slice(), "vphantom"));
+      for (let i = 1; i < body.length; i++) {
+        const label = leftColumnBody[i - 1][0];
+        leftTopBody[i].push(phantom(label ? label.body : [], "hphantom"));
+        leftTopBody[i].push(phantom([], "hphantom"));
+      }
+      if (topRowBody[0].length > 0) {
+        // Make the heading row at least as tall as the top left cell.
+        topRowBody[0][0] = ordGroup([topRowBody[0][0], phantom([topLeft], "vphantom")]);
+      }
+    }
+
     // Copy the rest of the pmatrix, but squashed via \hphantom
     for (let i = 1; i < body.length; i++) {
       for (let j = 0; j < body[0].length; j++) {
@@ -3446,40 +3514,8 @@ var temml = (function () {
 
     // Now wrap the arrays in the proper parse nodes.
 
-    const leftColumn = {
-      type: "array",
-      mode: "math",
-      body: leftColumnBody,
-      cols: [{ type: "align", align: "c" }],
-      rowGaps: new Array(leftColumnBody.length - 1).fill(null),
-      hLinesBeforeRow: new Array(leftColumnBody.length + 1).fill().map(() => []),
-      envClasses: [],
-      scriptLevel: "text",
-      arraystretch: 1,
-      labels: new Array(leftColumnBody.length).fill(""),
-      arraycolsep: { "number": 0.04, unit: "em" }
-    };
-
-    const topRow = {
-      type: "array",
-      mode: "math",
-      body: topRowBody,
-      cols: new Array(topRowBody.length).fill({ type: "align", align: "c" }),
-      rowGaps: new Array(topRowBody.length - 1).fill(null),
-      hLinesBeforeRow: new Array(topRowBody.length + 1).fill().map(() => []),
-      envClasses: [],
-      scriptLevel: "text",
-      arraystretch: 1,
-      labels: new Array(topRowBody.length).fill(""),
-      arraycolsep: null
-    };
-
-    const topWrapper = {
-      type: "styling",
-      mode: "math",
-      scriptLevel: "text", // Must set this explicitly.
-      body: [topRow]       // Default level is "script".
-    };
+    const leftColumn = arrayNode(leftColumnBody, 1, { "number": 0.04, unit: "em" });
+    const topRow = arrayNode(topRowBody, topRowBody.length, null);
 
     const container = {
       type: "leftright",
@@ -3490,27 +3526,23 @@ var temml = (function () {
       rightColor: undefined
     };
 
-    const base = {
-      type: "op",   // The base of a TeX \overset
-      mode: "math",
-      limits: true,
-      alwaysHandleSupSub: true,
-      parentIsSupSub: true,
-      symbol: false,
-      suppressBaseShift: true,
-      body: [container]
-    };
+    const mover = overset([container], topRow);
 
-    const mover = {
-      type: "supsub",  // We're using the MathML equivalent
-      mode: "math",    // of TeX \overset.
-      stack: true,
-      base: base,      // That keeps the {pmatrix} aligned with
-      sup: topWrapper, // the math centerline.
-      sub: null
-    };
+    if (!hasTopLeft) {
+      return ordGroup([leftColumn, mover])
+    }
 
-    return ordGroup([leftColumn, mover])
+    // Stack the top left cell over the left column, the same way the headings
+    // are stacked over the {pmatrix}. The base includes a \vphantom of the
+    // delimited {pmatrix}, so both stacks have the same base height and thus
+    // the same gap between base and top section.
+    // Keep the base body to a single node. Otherwise supsub.js builds the
+    // base as an <mo>, and an HTML parser turns the <mo>'s children into HTML.
+    const leftTop = arrayNode(leftTopBody, 1, { "number": 0.04, unit: "em" });
+    const leftBase = ordGroup([leftColumn, phantom([container], "vphantom")]);
+    const leftMover = overset([leftBase], leftTop);
+
+    return ordGroup([leftMover, mover])
   };
 
   /**
@@ -4194,7 +4226,7 @@ var temml = (function () {
   defineMacro("\\pdv", "\\@ifstar\\pdv@next\\pdv@numerator");
 
   const pdvHelper = args => {
-    const numerator = args[0][0].text;
+    const numerator = stringFromArg(args[0]);
     const denoms = stringFromArg(args[1]).split(",");
     const power = String(denoms.length);
     const numOp = power === "1" ? "\\partial" : `\\partial^${power}`;
@@ -5981,7 +6013,66 @@ var temml = (function () {
   };
 
   const leftDelimiterNames = new Set(Object.keys(leftToRight));
-  new Set(Object.values(leftToRight));
+  const rightDelimiterNames = new Set(Object.values(leftToRight));
+
+  // If a node can be one end of a delimiter pair, return its text, its size (if any),
+  // and whether it can open or close a pair. Otherwise, return null.
+  const delimiterEnd = node => {
+    if (!node) { return null }
+    if (node.type === "atom" && (node.family === "open" || node.family === "close")) {
+      return {
+        text: node.text,
+        open: node.family === "open" && leftDelimiterNames.has(node.text),
+        close: node.family === "close"
+      }
+    }
+    if (node.type === "delimsizing" && node.mclass !== "mrel") {
+      // E.g. \big(. \bigl can only open, \bigr can only close, and \big can do either.
+      return {
+        text: node.delim,
+        size: node.size,
+        open: node.mclass !== "mclose" && leftDelimiterNames.has(node.delim),
+        close: node.mclass !== "mopen" && rightDelimiterNames.has(node.delim)
+      }
+    }
+    return null
+  };
+
+  // Group delimiters only after parsing has determined the scope of TeX commands
+  // such as \over and \bf. Ordinary parentheses do not begin or end a TeX group.
+  function groupDelimiterPairs(body) {
+    if (body.length < 2) { return body }
+
+    const grouped = [];
+    const openings = [];
+    for (const node of body) {
+      // A closing delimiter may carry a script, e.g. f(x)^2
+      const symbol = node.type === "supsub" ? node.base : node;
+      const end = delimiterEnd(symbol);
+      const top = openings[openings.length - 1];
+      if (end && end.close && top && leftToRight[top.text] === end.text) {
+        openings.pop();
+        const delimiter = {
+          type: "delimiter",
+          mode: symbol.mode,
+          left: top.text,
+          leftSize: top.size,
+          body: grouped.splice(top.index + 1),
+          right: end.text,
+          rightSize: end.size
+        };
+        grouped[top.index] = node === symbol
+          ? delimiter
+          : Object.assign({}, node, { base: delimiter });
+        continue;
+      }
+      if (end && end.open && node === symbol) {
+        openings.push({ index: grouped.length, text: end.text, size: end.size });
+      }
+      grouped.push(node);
+    }
+    return grouped;
+  }
 
   const delimiters = new Set([
     "(",
@@ -6092,12 +6183,20 @@ var temml = (function () {
   //                               /         \
   const needExplicitStretch = new Set(["\u002F", "\u005C", "\\backslash", "\u2216", "\\vert", "|"]);
 
-  const makeFenceMo = (delim, mode, form, isStretchy) => {
+  const makeFenceMo = (delim, mode, form, isStretchy, size) => {
     const text = delim === "." ? "" : delim;
     const node = new MathNode("mo", [makeText(text, mode)]);
     node.setAttribute("fence", "true");
     node.setAttribute("form", form);
-    node.setAttribute("stretchy", isStretchy ? "true" : "false");
+    if (size) {
+      // A sized delimiter in a pair, e.g. \big(a)
+      if (needExplicitStretch.has(delim)) { node.setAttribute("stretchy", "true"); }
+      node.setAttribute("symmetric", "true");
+      node.setAttribute("minsize", sizeToMaxHeight[size] + "em");
+      node.setAttribute("maxsize", sizeToMaxHeight[size] + "em");
+    } else {
+      node.setAttribute("stretchy", isStretchy ? "true" : "false");
+    }
     return node;
   };
 
@@ -6128,24 +6227,13 @@ var temml = (function () {
     handler: (context, args) => {
       const delim = checkDelimiter(args[0], context);
 
-      const delimNode = {
+      // If this delimiter is the base of a supsub, supsub.js works around a Chromium bug.
+      return {
         type: "delimsizing",
         mode: context.parser.mode,
         size: delimiterSizes[context.funcName].size,
         mclass: delimiterSizes[context.funcName].mclass,
         delim: delim.text
-      };
-      const nextToken = context.parser.fetch().text;
-      if (nextToken !== "^" && nextToken !== "_") {
-        return delimNode
-      } else {
-        // Chromium mis-renders a sized delim if it is the base of a supsub.
-        // So wrap it in a ordgroup.
-        return {
-          type: "ordgroup",
-          mode: "math",
-          body: [delimNode, { type: "ordgroup", mode: "math", body: [] }]
-        }
       }
     },
     mathmlBuilder: (group) => {
@@ -6273,46 +6361,23 @@ var temml = (function () {
           text: funcName,
           loc: token.loc
         }
-      } else if (!parser.settings.wrapDelimiterPairs) {
-        // Treat this token as an ordinary symbol.
-        return {
-          type: "atom",
-          mode: "math",
-          family: "open",
-          loc: token.loc,
-          text: funcName
-        };
       }
-      // Otherwise, try to wrap a pair of delimiters with an <mrow>.
-      const rightDelim = leftToRight[funcName];
-      // Parse the inner expression, looking for the corresponding right delimiter.
-      const body = parser.parseExpression(false, rightDelim, false);
-      const nextToken = parser.fetch().text;
-
-      if (nextToken !== rightDelim) {
-        // We were unable to find a matching right delimiter.
-        // Throw control back to renderToMathMLTree.
-        // It will reparse the entire expression with wrapDelimiterPairs set to false.
-        throw new ParseError("Unmatched delimiter");
-      }
-      parser.consume();
-
       return {
-        type: "delimiter",
-        mode: parser.mode,
-        body,
-        left: funcName,
-        right: rightDelim
+        type: "atom",
+        mode: "math",
+        family: "open",
+        loc: token.loc,
+        text: funcName
       };
     },
     mathmlBuilder: (group, style) => {
       assertParsed(group);
       const inner = buildExpression(group.body, style);
 
-      const leftNode = makeFenceMo(group.left, group.mode, "prefix", false);
+      const leftNode = makeFenceMo(group.left, group.mode, "prefix", false, group.leftSize);
       inner.unshift(leftNode);
 
-      const rightNode = makeFenceMo(group.right, group.mode, "postfix", false);
+      const rightNode = makeFenceMo(group.right, group.mode, "postfix", false, group.rightSize);
       if (group.body.length > 0) {
         const lastElement = group.body[group.body.length - 1];
         if (lastElement.type === "color" && !lastElement.isTextColor) {
@@ -6361,18 +6426,33 @@ var temml = (function () {
 
   const boxTags = ["\\boxed", "\\fcolorbox", "\\colorbox"];
 
+  const buildLine = (group, style) => {
+    const body = buildGroup$1(group.body, style);
+    if (body.type === "mrow" && body.children.length === 0) {
+      return body
+    }
+    const isOver = group.label === "\\overline";
+    // U+203E's Unicode name, "overline", reads well in a screen reader.
+    const rule = new MathNode("mo", [new TextNode(isOver ? "\u203e" : "_")]);
+    rule.setAttribute("stretchy", "true");
+    // line is rendered by Gecko or non-browser user agents.
+    const line = new MathNode(isOver ? "mover" : "munder", [body, rule]);
+    line.setAttribute(isOver ? "accent" : "accentunder", "true");
+    // Firefox stretches the <mo> to the base width, so it renders the <mo>.
+    // Chromium and WebKit do not stretch it reliably. For them, the Temml CSS
+    // hides the <mo> and draws a border instead.
+    line.classes.push(isOver ? "tml-overline" : "tml-underline");
+    // Keep the enclosing row so decorated operator names retain their usual spacing.
+    return new MathNode("mrow", [line])
+  };
+
   const mathmlBuilder$7 = (group, style) => {
+    if (group.label === "\\overline" || group.label === "\\underline") {
+      return buildLine(group, style)
+    }
     const tag = boxTags.includes(group.label) ? "mrow" : "menclose";
     const node = new MathNode(tag, [buildGroup$1(group.body, style)]);
     switch (group.label) {
-      case "\\overline":
-        node.setAttribute("notation", "top"); // for Firefox & WebKit
-        node.classes.push("tml-overline");    // for Chromium
-        break
-      case "\\underline":
-        node.setAttribute("notation", "bottom");
-        node.classes.push("tml-underline");
-        break
       case "\\cancel":
         node.setAttribute("notation", "updiagonalstrike");
         node.children.push(new MathNode("mrow", [], ["tml-cancel", "upstrike"]));
@@ -6817,8 +6897,8 @@ var temml = (function () {
     },
     lowerCaseGreek: { // α-ω
       "normal": ch =>                 { return 0 },
-      "bold": ch =>                   { return 0x1D311 },
-      "italic": ch =>                 { return 0x1D34B },
+      "bold": ch =>                   { return ch === "\u03d5" ? 0x1D30A : 0x1D311 },
+      "italic": ch =>                 { return ch === "\u03d5" ? 0x1D344 : 0x1D34B },
       "bold-italic": ch =>            { return ch === "\u03d5" ? 0x1D37E : 0x1D385 },
       "script": ch =>                 { return 0 },
       "script-bold": ch =>            { return 0 },
@@ -6826,10 +6906,10 @@ var temml = (function () {
       "fraktur-bold": ch =>           { return 0 },
       "double-struck": ch =>          { return 0 },
       // Unicode has no code points for regular-weight san-serif Greek. Use bold.
-      "sans-serif": ch =>             { return 0x1D3BF },
-      "sans-serif-bold": ch =>        { return 0x1D3BF },
+      "sans-serif": ch =>             { return ch === "\u03d5" ? 0x1D3B8 : 0x1D3BF },
+      "sans-serif-bold": ch =>        { return ch === "\u03d5" ? 0x1D3B8 : 0x1D3BF },
       "sans-serif-italic": ch =>      { return 0 },
-      "sans-serif-bold-italic": ch => { return 0x1D3F9 },
+      "sans-serif-bold-italic": ch => { return ch === "\u03d5" ? 0x1D3F2 : 0x1D3F9 },
       "monospace": ch =>              { return 0 }
     },
     varGreek: { // \varGamma, etc
@@ -6933,14 +7013,44 @@ var temml = (function () {
     return true
   };
 
+  // Is node an <mi> or <mn> whose text is a Unicode Mathematical Alphanumeric
+  // character, e.g., 𝒙 or 𝟑? Those are already bold and need no font-weight.
+  const isUnicodeBold = node => {
+    if (!(node.type === "mi" || node.type === "mn")) { return false }
+    // An <mn> may hold several text nodes, e.g., 𝟏𝟐, so check the combined text.
+    const text = node.toText();
+    if (!text) { return false }
+    const codePoint = text.codePointAt(0);
+    return 0x1D400 <= codePoint && codePoint <= 0x1D7FF
+  };
+
+  const applyBoldsymbol = mathGroup => {
+    // Unicode supplies bold letters and digits, but not bold radicals, accents, etc.
+    // So apply font-weight to the outer element, then reset any direct child that
+    // is already a Unicode bold character, to avoid double-bolding it.
+    // A Unicode bold character deeper in the tree will be double-bolded. We accept that edge case.
+    if (isUnicodeBold(mathGroup)) { return }
+    // A row of nothing but Unicode bold characters needs no styling, e.g., \boldsymbol{ab1}.
+    if (mathGroup.type === "mrow" && mathGroup.children.every(isUnicodeBold)) { return }
+    mathGroup.style.fontWeight = "bold";
+    for (const child of mathGroup.children) {
+      if (isUnicodeBold(child)) { child.style.fontWeight = "normal"; }
+    }
+  };
+
   const mathmlBuilder$6 = (group, style) => {
     const font = group.font;
     const newStyle = style.withFont(font);
     const mathGroup = buildGroup$1(group.body, newStyle);
 
     if (mathGroup.children.length === 0) { return mathGroup } // empty group, e.g., \mathrm{}
-    if (font === "boldsymbol" && ["mo", "mpadded", "mrow"].includes(mathGroup.type)) {
-      mathGroup.style.fontWeight = "bold";
+    if (font === "boldsymbol") {
+      if (mathGroup.type) {
+        applyBoldsymbol(mathGroup);
+      } else {
+        // A DocumentFragment has no markup of its own, so style each of its children.
+        mathGroup.children.forEach(applyBoldsymbol);
+      }
       return mathGroup
     }
     // Check if it is possible to consolidate elements into a single <mi> element.
@@ -6967,32 +7077,7 @@ var temml = (function () {
       mpadded.setAttribute("lspace", "0");
       return mpadded
     }
-    let canConsolidate = mathGroup.children[0].type === "mo";
-    for (let i = 1; i < mathGroup.children.length; i++) {
-      if (mathGroup.children[i].type === "mo" && font === "boldsymbol") {
-        mathGroup.children[i].style.fontWeight = "bold";
-      }
-      if (mathGroup.children[i].type !== "mi") { canConsolidate = false; }
-      const localVariant = mathGroup.children[i].attributes &&
-        mathGroup.children[i].attributes.mathvariant || "";
-      if (localVariant !== "normal") { canConsolidate = false; }
-    }
-    if (!canConsolidate) { return mathGroup }
-    // Consolidate the <mi> elements.
-    const mi = mathGroup.children[0];
-    for (let i = 1; i < mathGroup.children.length; i++) {
-      mi.children.push(mathGroup.children[i].children[0]);
-    }
-    if (mi.attributes.mathvariant && mi.attributes.mathvariant === "normal") {
-      // Workaround for a Firefox bug that renders spurious space around
-      // a <mi mathvariant="normal">
-      // Ref: https://bugs.webkit.org/show_bug.cgi?id=129097
-      // We insert a text node that contains a zero-width space and wrap in an mrow.
-      // TODO: Get rid of this <mi> workaround when the Firefox bug is fixed.
-      const bogus = new MathNode("mtext", new TextNode("\u200b"));
-      return new MathNode("mrow", [bogus, mi])
-    }
-    return mi
+    return mathGroup
   };
 
   const fontAliases = {
@@ -8281,7 +8366,8 @@ var temml = (function () {
   const noSuccessor = ["\\smallint"];
 
   // Math operators (e.g. \sin) need a space between these types and themselves:
-  const ordTypes = ["textord", "mathord", "ordgroup", "close", "leftright", "font"];
+  const ordTypes = ["textord", "mathord", "ordgroup", "close", "leftright", "font",
+    "delimiter", "supsub", "genfrac", "sqrt", "accent"];
 
   // NOTE: Unlike most `builders`s, this one handles not only "op", but also
   // "supsub" since some of them (like \int) can affect super/subscripting.
@@ -9382,6 +9468,11 @@ var temml = (function () {
       const children = group.stack && group.base.body.length === 1
         ? [buildGroup$1(group.base.body[0], style)]
         : [buildGroup$1(group.base, style)];
+      if (group.base && group.base.type === "delimsizing") {
+        // Chromium mis-renders an unpaired sized delimiter if it is the base of a supsub.
+        // So wrap it in an <mrow>, along with an empty <mrow>.
+        children[0] = new MathNode("mrow", [children[0], new MathNode("mrow")]);
+      }
 
       // Note regarding scriptstyle level.
       // (Sub|super)scripts should not shrink beyond MathML scriptlevel 2 aka \scriptscriptstyle
@@ -9719,11 +9810,13 @@ var temml = (function () {
         }
       }
       const text = makeText(ch, group.mode, style);
-      const variant = getVariant(group, style) || "normal";
+      let variant = getVariant(group, style) || "normal";
 
       let node;
       if (numberRegEx.test(group.text)) {
         const tag = group.mode === "text" ? "mtext" : "mn";
+        // LaTeX \boldsymbol renders digits upright bold, like \mathbf.
+        if (style.font === "boldsymbol" && variant === "bold-italic") { variant = "bold"; }
         if (variant === "italic" || variant === "bold-italic") {
           return italicNumber(text, variant, tag)
         } else {
@@ -10184,6 +10277,26 @@ var temml = (function () {
     "\\nolimits": true // Parser.js
   };
 
+  /**
+   * Check that the first token `{` is matched by the last token `}`,
+   * so the braces enclose the whole argument (`{a}` or `{{a}^{b}}`,
+   * but not `{a}^{b}` or `{a}{b}`).
+   */
+  const isOneGroup = tokens => {
+    let depth = 0;
+    for (let i = 0; i < tokens.length - 1; i++) {
+      if (tokens[i].text === "{") {
+        ++depth;
+      } else if (tokens[i].text === "}") {
+        --depth;
+        if (depth === 0) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
   class MacroExpander {
     constructor(input, settings, mode) {
       this.settings = settings;
@@ -10356,7 +10469,8 @@ var temml = (function () {
       } while (depth !== 0 || isDelimited);
       // If the argument found ... has the form ‘{<nested tokens>}’,
       // ... the outermost braces enclosing the argument are removed
-      if (start.text === "{" && tokens[tokens.length - 1].text === "}") {
+      if (start.text === "{" && tokens[tokens.length - 1].text === "}" &&
+        isOneGroup(tokens)) {
         tokens.pop();
         tokens.shift();
       }
@@ -11080,6 +11194,7 @@ var temml = (function () {
   const binLeftCancellers = ["bin", "op", "open", "punct", "rel"];
   const sizeRegEx = /([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})/;
   const textRegEx = /^ *\\text/;
+  const precomposedPrimes = ["\\dprime", "\\trprime", "\\qprime"];
 
   /**
    * This file contains the parser used to parse out a TeX expression from the
@@ -11280,7 +11395,9 @@ var temml = (function () {
         }
         body.push(atom);
         // Keep a record of the atom type, so that op.js can set correct spacing.
-        this.prevAtomType = atom.type === "atom" ? atom.family : atom.type;
+        // For x^2, \lim_x, etc., spacing depends on the base, not the scripts.
+        const node = atom.type === "supsub" && atom.base ? atom.base : atom;
+        this.prevAtomType = node.type === "atom" ? node.family : node.type;
       }
       if (this.mode === "text") {
         this.formLigatures(body);
@@ -11296,6 +11413,7 @@ var temml = (function () {
      * then the expression is ambiguous.  This can be resolved by adding {}.
      */
     handleInfixNodes(body) {
+      const groupPairs = this.mode === "math";
       let overIndex = -1;
       let funcName;
 
@@ -11313,8 +11431,12 @@ var temml = (function () {
         let numerNode;
         let denomNode;
 
-        const numerBody = body.slice(0, overIndex);
-        const denomBody = body.slice(overIndex + 1);
+        let numerBody = body.slice(0, overIndex);
+        let denomBody = body.slice(overIndex + 1);
+        if (groupPairs) {
+          numerBody = groupDelimiterPairs(numerBody);
+          denomBody = groupDelimiterPairs(denomBody);
+        }
 
         if (numerBody.length === 1 && numerBody[0].type === "ordgroup") {
           numerNode = numerBody[0];
@@ -11336,7 +11458,7 @@ var temml = (function () {
         }
         return [node];
       } else {
-        return body;
+        return groupPairs ? groupDelimiterPairs(body) : body;
       }
     }
 
@@ -11354,7 +11476,7 @@ var temml = (function () {
       let group;
       do {
         group = this.parseGroup(name);
-      } while (group.type && group.type === "internal")
+      } while (group && group.type === "internal")
 
       if (!group) {
         throw new ParseError("Expected group after '" + symbol + "'", symbolToken);
@@ -11461,6 +11583,10 @@ var temml = (function () {
             // For each one, add another prime to the list
             primes.push(prime);
             this.consume();
+          }
+          const precomposed = precomposedPrimes[primes.length - 2];
+          if (precomposed) {
+            primes.splice(0, primes.length, Object.assign({}, prime, { text: precomposed }));
           }
           // If there's a superscript following the primes, combine that
           // superscript in with the primes.
@@ -12089,27 +12215,10 @@ var temml = (function () {
     if (!(typeof toParse === "string" || toParse instanceof String)) {
       throw new TypeError("Temml can only parse string typed expression")
     }
-    let tree;
-    let parser;
-    try {
-      parser = new Parser(toParse, settings);
-      // Blank out any \df@tag to avoid spurious "Duplicate \tag" errors
-      delete parser.gullet.macros.current["\\df@tag"];
-
-      tree = parser.parse();
-    } catch (error) {
-      if (error.toString() === "ParseError:  Unmatched delimiter") {
-        // Abandon the attempt to wrap delimiter pairs in an <mrow>.
-        // Try again, and put each delimiter into an <mo> element.
-        settings.wrapDelimiterPairs = false;
-        parser = new Parser(toParse, settings);
-        // Blank out any \df@tag to avoid spurious "Duplicate \tag" errors
-        delete parser.gullet.macros.current["\\df@tag"];
-        tree = parser.parse();
-      } else {
-        throw error;
-      }
-    }
+    const parser = new Parser(toParse, settings);
+    // Blank out any \df@tag to avoid spurious "Duplicate \tag" errors
+    delete parser.gullet.macros.current["\\df@tag"];
+    let tree = parser.parse();
 
     // LaTeX ignores a \tag placed outside an AMS environment.
     if (!(tree.length > 0 &&  tree[0].type && tree[0].type === "array" && tree[0].addEqnNum)) {
@@ -12168,6 +12277,7 @@ var temml = (function () {
       this.fontWeight = data.fontWeight || "";
       this.fontShape = data.fontShape || "";
       this.maxSize = data.maxSize;                // [number, number]
+      this.strict = data.strict || false;         // boolean
     }
 
     /**
@@ -12183,7 +12293,8 @@ var temml = (function () {
         fontSize: this.fontSize,
         fontWeight: this.fontWeight,
         fontShape: this.fontShape,
-        maxSize: this.maxSize
+        maxSize: this.maxSize,
+        strict: this.strict
       };
 
       for (const key in extension) {
@@ -12286,7 +12397,7 @@ var temml = (function () {
    * https://mit-license.org/
    */
 
-  const version = "0.14.0";
+  const version = "0.14.1";
 
   function postProcess(block) {
     const labelMap = {};
@@ -12723,7 +12834,8 @@ var temml = (function () {
       const tree = parseTree(expression, settings);
       const style = new Style({
         level: settings.displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT,
-        maxSize: settings.maxSize
+        maxSize: settings.maxSize,
+        strict: settings.strict
       });
       return buildMathML(tree, expression, style, settings);
     } catch (error) {

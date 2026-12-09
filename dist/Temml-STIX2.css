@@ -100,6 +100,19 @@ mover > :first-child {
 
 @supports (not (-moz-appearance: none)) {
   /* Chromium and WebKit */
+  /* \overline and \underline. Firefox stretches the <mo>. Here, draw a border instead. */
+  .tml-overline {
+    padding: 0.1em 0 0 0;
+    border-top: 0.065em solid;
+  }
+  .tml-underline {
+    padding: 0 0 0.1em 0;
+    border-bottom: 0.065em solid;
+  }
+  .tml-overline > mo:last-child,
+  .tml-underline > mo:last-child {
+    display: none;
+  }
   /* prime vertical alignment */
   mo.tml-prime {
     font-feature-settings: 'ss04';
@@ -198,16 +211,6 @@ menclose {
   menclose {
     position: relative;
     padding: 0.5ex 0ex;
-  }
-  
-    .tml-overline {
-    padding: 0.1em 0 0 0;
-    border-top: 0.065em solid;
-  }
-
-  .tml-underline {
-    padding: 0 0 0.1em 0;
-    border-bottom: 0.065em solid;
   }
 
   .tml-cancel {

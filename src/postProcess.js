@@ -5,7 +5,7 @@
  * https://mit-license.org/
  */
 
-export const version = "0.14.0";
+export const version = "0.14.1";
 
 export function postProcess(block) {
   const labelMap = {}

@@ -2305,6 +2305,7 @@ var temml = (function () {
     const followingNode = expression[i + 1];
     return (node.type === "atom" && node.text === ",") &&
       // Don't consolidate if there is a space after the comma.
+      // (In strict mode, the caller never consolidates a bare comma. TeX compatibility.)
       node.loc && followingNode.loc && node.loc.end === followingNode.loc.start
   };
 
@@ -2358,7 +2359,8 @@ var temml = (function () {
         // Concatenate <mn>...</mn> followed by <mi>.</mi>
         lastGroup.children.push(...group.children);
         continue
-      } else if (lastGroup && lastGroup.type === "mn" && i < groupArray.length - 1 &&
+      } else if (!style.strict && lastGroup && lastGroup.type === "mn" &&
+        i < groupArray.length - 1 &&
         groupArray[i + 1].type === "mn" && isComma(expression, i)) {
         lastGroup.children.push(...group.children);
         continue
@@ -11474,7 +11476,7 @@ var temml = (function () {
       let group;
       do {
         group = this.parseGroup(name);
-      } while (group.type && group.type === "internal")
+      } while (group && group.type === "internal")
 
       if (!group) {
         throw new ParseError("Expected group after '" + symbol + "'", symbolToken);
@@ -11584,7 +11586,7 @@ var temml = (function () {
           }
           const precomposed = precomposedPrimes[primes.length - 2];
           if (precomposed) {
-            primes.splice(0, primes.length, { ...prime, text: precomposed });
+            primes.splice(0, primes.length, Object.assign({}, prime, { text: precomposed }));
           }
           // If there's a superscript following the primes, combine that
           // superscript in with the primes.
@@ -12275,6 +12277,7 @@ var temml = (function () {
       this.fontWeight = data.fontWeight || "";
       this.fontShape = data.fontShape || "";
       this.maxSize = data.maxSize;                // [number, number]
+      this.strict = data.strict || false;         // boolean
     }
 
     /**
@@ -12290,7 +12293,8 @@ var temml = (function () {
         fontSize: this.fontSize,
         fontWeight: this.fontWeight,
         fontShape: this.fontShape,
-        maxSize: this.maxSize
+        maxSize: this.maxSize,
+        strict: this.strict
       };
 
       for (const key in extension) {
@@ -12393,7 +12397,7 @@ var temml = (function () {
    * https://mit-license.org/
    */
 
-  const version = "0.14.0";
+  const version = "0.14.1";
 
   function postProcess(block) {
     const labelMap = {};
@@ -12830,7 +12834,8 @@ var temml = (function () {
       const tree = parseTree(expression, settings);
       const style = new Style({
         level: settings.displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT,
-        maxSize: settings.maxSize
+        maxSize: settings.maxSize,
+        strict: settings.strict
       });
       return buildMathML(tree, expression, style, settings);
     } catch (error) {

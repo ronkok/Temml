@@ -121,7 +121,8 @@ const renderToMathMLTree = function(expression, options) {
     const tree = parseTree(expression, settings);
     const style = new Style({
       level: settings.displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT,
-      maxSize: settings.maxSize
+      maxSize: settings.maxSize,
+      strict: settings.strict
     });
     return buildMathML(tree, expression, style, settings);
   } catch (error) {

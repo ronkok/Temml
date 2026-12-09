@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. This CHANGELOG roughly follows the guidelines from [keepachangelog.com](https://keepachangelog.com/en/1.0.0/).
 
+## [0.14.1] = 2026-12-09
+
+### Fixed
+
+- Keep the whole numerator of \pdv
+- Support content in top left of \bordermatrix
+- Fix bold, sans-serif, and italic \phi symbol
+- Fix wide accent crash on a sub/superscript with no base
+- Fix stripping of outer braces that do not enclose the whole argument
+- Do not elide operators inside font functions
+- Enable size & infix to work w/paired delimiters
+- Fix: thin space before a math operator
+- Match overline and underline width to the base width
+- Group delimiter pairs after parsing TeX scopes
+- Use compact glyphs for repeated apostrophe primes
+- Fix TypeError on a ^ or _ with no group after it
+- Treat comma as separator in numbers when strict
+
 ## [0.14.0] = 2026-10-07
 
 ### Fixed
