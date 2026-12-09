@@ -300,7 +300,7 @@ export default class Parser {
     let group
     do {
       group = this.parseGroup(name);
-    } while (group.type && group.type === "internal")
+    } while (group && group.type === "internal")
 
     if (!group) {
       throw new ParseError("Expected group after '" + symbol + "'", symbolToken);
