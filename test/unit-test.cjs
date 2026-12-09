@@ -427,6 +427,17 @@ const test = () => {
   new Expect(r`x^\relax 2`).toParseLike(`x^2`)
   new Expect(r`x_\relax 2`).toParseLike(`x_2`)
 
+  assertion = "A missing super/subscript group should give a ParseError, not a TypeError"
+  for (const expr of [r`x^`, r`x_`, r`{x^}`, r`\frac{x_}{2}`, r`x^\relax`]) {
+    let markup
+    try {
+      markup = temml.renderToString(expr)
+    } catch (e) {
+      markup = e.toString()
+    }
+    new Expect(markup).toContain("Expected group after")
+  }
+
   assertion = "Deeply nested super and subscripts should have explicit scriptlevel"
   nodes = build("2^{2^{2^{^2}}}")
   new Expect(nodes[0].children[1].children[1].children[1].attributes.scriptlevel).toBe("2")
