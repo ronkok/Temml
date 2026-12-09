@@ -2327,6 +2327,12 @@ const test = () => {
   new Expect(temml.renderToString(r`\Set{a\over b | c}`)).toContain('<mfrac><mi>a</mi><mi>b</mi></mfrac>')
   new Expect(temml.renderToString(r`\Set{a\over b || c}`)).toContain('‖')
 
+  assertion = "\\set, \\Set, and \\Braket should accept an empty argument"
+  new Expect(r`\set{}`).toParseLike(r`\{{}\}`)
+  new Expect(r`\Set{}`).toParseLike(r`\left\{\:{}\:\right\}`)
+  new Expect(r`\Braket{}`).toParseLike(r`\left\langle{}\right\rangle`)
+  new Expect(r`\def\foo#1{\Set{#1}}\foo{}`).toBuild()
+
   assertion = "Macro arguments do not generate groups"
   new Expect("\\def\\x{a}\\x\\def\\foo#1{#1}\\foo{\\x\\def\\x{b}\\x}\\x").toParseLike(`aabb`)
 
