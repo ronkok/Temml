@@ -155,6 +155,7 @@ const isComma = (expression, i) => {
   const followingNode = expression[i + 1];
   return (node.type === "atom" && node.text === ",") &&
     // Don't consolidate if there is a space after the comma.
+    // (In strict mode, the caller never consolidates a bare comma. TeX compatibility.)
     node.loc && followingNode.loc && node.loc.end === followingNode.loc.start
 }
 
@@ -208,7 +209,8 @@ export const buildExpression = function(expression, style, semisimple = false) {
       // Concatenate <mn>...</mn> followed by <mi>.</mi>
       lastGroup.children.push(...group.children)
       continue
-    } else if (lastGroup && lastGroup.type === "mn" && i < groupArray.length - 1 &&
+    } else if (!style.strict && lastGroup && lastGroup.type === "mn" &&
+      i < groupArray.length - 1 &&
       groupArray[i + 1].type === "mn" && isComma(expression, i)) {
       lastGroup.children.push(...group.children)
       continue

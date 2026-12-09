@@ -32,6 +32,7 @@ class Style {
     this.fontWeight = data.fontWeight || "";
     this.fontShape = data.fontShape || "";
     this.maxSize = data.maxSize;                // [number, number]
+    this.strict = data.strict || false;         // boolean
   }
 
   /**
@@ -47,7 +48,8 @@ class Style {
       fontSize: this.fontSize,
       fontWeight: this.fontWeight,
       fontShape: this.fontShape,
-      maxSize: this.maxSize
+      maxSize: this.maxSize,
+      strict: this.strict
     };
 
     for (const key in extension) {

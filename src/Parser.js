@@ -410,7 +410,7 @@ export default class Parser {
         }
         const precomposed = precomposedPrimes[primes.length - 2];
         if (precomposed) {
-          primes.splice(0, primes.length, { ...prime, text: precomposed });
+          primes.splice(0, primes.length, Object.assign({}, prime, { text: precomposed }));
         }
         // If there's a superscript following the primes, combine that
         // superscript in with the primes.
