@@ -2386,6 +2386,10 @@ const test = () => {
   new Expect("\\underset{f}{\\rightarrow} Y").toParse()
   new Expect(r`\overset{f}{\rightarrow} Y`).toBuild()
   new Expect("\\underset{f}{\\rightarrow} Y").toBuild()
+  new Expect(temml.renderToString(r`\overset{x}{AB}`)).toContain('<mover><mrow><mi>A</mi><mi>B</mi></mrow><mi>x</mi></mover>')
+  new Expect(temml.renderToString(r`\overset{\frown}{AB}`)).toContain('<mover><mrow><mi>A</mi><mi>B</mi></mrow><mo')
+  new Expect(temml.renderToString(r`\overset{x}{AB}`)).toNotContain('<msup>')
+  new Expect(temml.renderToString(r`\underset{x}{AB}`)).toContain('<munder><mrow><mi>A</mi><mi>B</mi></mrow><mi>x</mi></munder>')
 
   assertion = "\\iff, \\implies, and \\impliedby should work"
   new Expect(r`X \iff Y`).toParse()
