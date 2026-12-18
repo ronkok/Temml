@@ -48,9 +48,11 @@ defineFunctionBuilders({
       needsLeadingSpace = group.base.needsLeadingSpace
     }
 
+    // A named operator can build a document fragment with several nodes.
+    // makeRow() wraps a fragment in an <mrow>, so that it counts as one child.
     const children = group.stack && group.base.body.length === 1
-      ? [mml.buildGroup(group.base.body[0], style)]
-      : [mml.buildGroup(group.base, style)];
+      ? [mml.makeRow([mml.buildGroup(group.base.body[0], style)])]
+      : [mml.makeRow([mml.buildGroup(group.base, style)])];
     if (group.base && group.base.type === "delimsizing") {
       // Chromium mis-renders an unpaired sized delimiter if it is the base of a supsub.
       // So wrap it in an <mrow>, along with an empty <mrow>.
@@ -65,13 +67,13 @@ defineFunctionBuilders({
 
     const childStyle = style.inSubOrSup()
     if (group.sub) {
-      const sub = mml.buildGroup(group.sub, childStyle)
+      const sub = mml.makeRow([mml.buildGroup(group.sub, childStyle)])
       if (style.level === 3) { sub.setAttribute("scriptlevel", "2") }
       children.push(sub)
     }
 
     if (group.sup) {
-      const sup = mml.buildGroup(group.sup, childStyle)
+      const sup = mml.makeRow([mml.buildGroup(group.sup, childStyle)])
       if (style.level === 3) { sup.setAttribute("scriptlevel", "2") }
       if (group.base && group.base.text && group.base.text.length === 1) {
         // Make an italic correction on the superscript.

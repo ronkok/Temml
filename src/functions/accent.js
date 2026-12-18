@@ -50,7 +50,9 @@ const mathmlBuilder = (group, style) => {
     // text-mode accents
     accentNode.classes.push("wbk-acc")
   }
-  const node = new mathMLTree.MathNode(tag, [mml.buildGroup(group.base, style), accentNode]);
+  // makeRow() wraps a document fragment, such as \operatorname{ab}, in an <mrow>.
+  const base = mml.makeRow([mml.buildGroup(group.base, style)])
+  const node = new mathMLTree.MathNode(tag, [base, accentNode]);
   return node;
 };
 

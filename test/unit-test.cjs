@@ -1925,6 +1925,14 @@ const test = () => {
   assertion = "operatorname should consolidate contents when possible"
   new Expect(temml.renderToString(r`\operatorname{Max}`)).toContain("<mi>Max</mi>")
 
+  assertion = "A base or script that builds several nodes should be wrapped in an <mrow>"
+  new Expect(temml.renderToString(r`\textcolor{red}{ab}^2`)).toContain('</mi></mrow><mn>2</mn></msup>')
+  new Expect(temml.renderToString(r`2^\operatorname{ab}`)).toContain('<msup><mn>2</mn><mrow><mi>ab</mi>')
+  new Expect(r`2^{2^{2^\operatorname{ab}}}`).toBuild()
+  new Expect(temml.renderToString(r`x_\operatorname{ab}`)).toContain('<msub><mi>x</mi><mrow><mi>ab</mi>')
+  new Expect(temml.renderToString(r`\underset{x}{\operatorname{ab}}`)).toContain('<munder><mrow><mi>ab</mi>')
+  new Expect(temml.renderToString(r`\overrightarrow{\operatorname{ab}}`)).toContain('<mover><mrow><mi>ab</mi>')
+
   assertion = "The symbol table integrity should treat certain symbols as synonyms"
   new Expect(`<`).toBuildLike(r`\lt`)
   new Expect(`>`).toBuildLike(r`\gt`)
