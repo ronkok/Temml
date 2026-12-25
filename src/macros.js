@@ -187,6 +187,7 @@ defineMacro("\\char", function(context) {
 function recreateArgStr(context) {
   // Recreate the macro's original argument string from the array of parse tokens.
   const tokens = context.consumeArgs(1)[0];
+  if (tokens.length === 0) { return "" }
   let str = ""
   let expectedLoc = tokens[tokens.length - 1].loc.start
   for (let i = tokens.length - 1; i >= 0; i--) {
