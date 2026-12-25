@@ -1933,6 +1933,24 @@ const test = () => {
   new Expect(temml.renderToString(r`\underset{x}{\operatorname{ab}}`)).toContain('<munder><mrow><mi>ab</mi>')
   new Expect(temml.renderToString(r`\overrightarrow{\operatorname{ab}}`)).toContain('<mover><mrow><mi>ab</mi>')
 
+  assertion = "A script on \\textcolor should not get the color"
+  // \textcolor{red}{ab} is a complete group. The script is outside of it.
+  new Expect(temml.renderToString(r`\textcolor{red}{ab}^2`)).toBe('<math><msup><mrow><mi style="color:#ff0000;">a</mi><mi style="color:#ff0000;">b</mi></mrow><mn>2</mn></msup></math>')
+  new Expect(temml.renderToString(r`\textcolor{red}{ab}_1`)).toBe('<math><msub><mrow><mi style="color:#ff0000;">a</mi><mi style="color:#ff0000;">b</mi></mrow><mn>1</mn></msub></math>')
+  new Expect(temml.renderToString(r`\textcolor{red}{ab}_1^2`)).toBe('<math><msubsup><mrow><mi style="color:#ff0000;">a</mi><mi style="color:#ff0000;">b</mi></mrow><mn>1</mn><mn>2</mn></msubsup></math>')
+  new Expect(temml.renderToString(r`\textcolor{red}{ab}^2+c`)).toContain('<mn>2</mn></msup><mo>+</mo><mi>c</mi>')
+
+  assertion = "A script after \\color should get the color"
+  // \color{red} is a switch. It colors {ab}, the script, and the rest of the group.
+  new Expect(temml.renderToString(r`\color{red}{ab}^2`)).toBe('<math><mrow><msup style="color:#ff0000;"><mrow><mi>a</mi><mi>b</mi></mrow><mn>2</mn></msup></mrow></math>')
+  new Expect(temml.renderToString(r`\color{red}{ab}_1`)).toBe('<math><mrow><msub style="color:#ff0000;"><mrow><mi>a</mi><mi>b</mi></mrow><mn>1</mn></msub></mrow></math>')
+  new Expect(temml.renderToString(r`\color{red}{ab}_1^2`)).toBe('<math><mrow><msubsup style="color:#ff0000;"><mrow><mi>a</mi><mi>b</mi></mrow><mn>1</mn><mn>2</mn></msubsup></mrow></math>')
+  new Expect(temml.renderToString(r`\color{red}{ab}^2+c`)).toContain('<mo style="color:#ff0000;">+</mo><mi style="color:#ff0000;">c</mi>')
+  new Expect(temml.renderToString(r`{\color{red}{ab}^2}c`)).toContain('</mrow><mi>c</mi></mrow></math>')
+
+  assertion = "\\color should act like \\textcolor on a script when colorIsTextColor is true"
+  new Expect(temml.renderToString(r`\color{red}{ab}^2`, { colorIsTextColor: true })).toBe(temml.renderToString(r`\textcolor{red}{ab}^2`))
+
   assertion = "The symbol table integrity should treat certain symbols as synonyms"
   new Expect(`<`).toBuildLike(r`\lt`)
   new Expect(`>`).toBuildLike(r`\gt`)
