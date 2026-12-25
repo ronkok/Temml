@@ -2556,6 +2556,16 @@ const test = () => {
   markup = temml.renderToString(rule, new Settings({ maxSize: [5, 80] }))
   new Expect(markup).toContain(`width="5em"`)
   new Expect(markup).toContain(`height="5em"`)
+  assertion = "The maxSize setting should clamp absolute units"
+  for (const size of ["2in", "4cm", "40mm", "110px", "81bp"]) {
+    markup = temml.renderToString(`\\rule{${size}}{1em}`, new Settings({ maxSize: [5, 80] }))
+    new Expect(markup).toContain(`width="80pt"`)
+  }
+  assertion = "The maxSize setting should not change absolute sizes below the limit"
+  for (const size of ["1in", "2cm", "20mm", "100px"]) {
+    markup = temml.renderToString(`\\rule{${size}}{1em}`, new Settings({ maxSize: [5, 80] }))
+    new Expect(markup).toContain(`width="${size}"`)
+  }
   assertion = "The maxSize setting should not clamp size when not set"
   markup = temml.renderToString(rule)
   new Expect(markup).toNotContain(`width="5em"`)

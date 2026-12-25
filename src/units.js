@@ -17,10 +17,10 @@ const ptPerUnit = {
   nd: ((685 / 642) * 800) / 803, // new didot
   nc: ((1370 / 107) * 800) / 803, // new cicero (12 new didot)
   sp: ((1 / 65536) * 800) / 803, // scaled point (TeX's internal smallest unit)
-  mm: (25.4 / 72),
-  cm: (2.54 / 72),
-  in: (1 / 72),
-  px: (96 / 72)
+  mm: (72 / 25.4),
+  cm: (72 / 2.54),
+  in: 72,
+  px: (72 / 96)
 }
 
 /**
