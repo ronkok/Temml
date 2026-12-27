@@ -2728,6 +2728,121 @@ const test = () => {
   new Expect(temml.renderToString(r`\newcommand\foo{x} (0,1] + f(x) \foo`))
     .toBe(temml.renderToString('(0,1] + f(x) x'))
 
+  assertion = "MathNode.toNode() should fall back to style attribute when MathML elements lack .style (issue 65)"
+  const makeMockDocument = withMathStyle => ({
+    compatMode: "CSS1Compat",
+    createElementNS(ns, tag) {
+      const el = {
+        namespaceURI: ns,
+        tagName: tag,
+        attributes: {},
+        children: [],
+        setAttribute(k, v) { this.attributes[k] = String(v) },
+        getAttribute(k) { return this.attributes[k] },
+        appendChild(child) { this.children.push(child); return child }
+      }
+      if (withMathStyle) { el.style = {} }
+      return el
+    },
+    createElement(tag) {
+      return {
+        tagName: tag,
+        style: {},
+        attributes: {},
+        children: [],
+        setAttribute(k, v) { this.attributes[k] = String(v) },
+        getAttribute(k) { return this.attributes[k] },
+        appendChild(child) { this.children.push(child); return child }
+      }
+    },
+    createTextNode(text) { return { nodeType: 3, textContent: text } },
+    createDocumentFragment() {
+      return {
+        children: [],
+        appendChild(child) { this.children.push(child); return child }
+      }
+    }
+  })
+  const makeContainer = () => ({
+    tagName: "DIV",
+    textContent: "",
+    children: [],
+    appendChild(child) { this.children.push(child); return child }
+  })
+  const findFirstTag = (node, tag) => {
+    if (node.tagName === tag) { return node }
+    for (const child of (node.children || [])) {
+      const match = findFirstTag(child, tag)
+      if (match) { return match }
+    }
+    return null
+  }
+  const savedDocument = global.document
+  try {
+    global.document = makeMockDocument(false)
+
+    let container = makeContainer()
+    temml.render(r`\frac{a}{b}`, container, { displayMode: true })
+    new Expect(container.children).toHaveLength(1)
+    let mathEl = container.children[0]
+    new Expect(mathEl.tagName).toBe("math")
+    new Expect(mathEl.attributes.display).toBe("block")
+    new Expect(mathEl.attributes.style).toBe("display:block math;")
+    new Expect(mathEl.className).toBe("tml-display")
+
+    container = makeContainer()
+    temml.render(r`\hat{a}`, container)
+    const accentEl = findFirstTag(container.children[0], "mo")
+    new Expect(accentEl.attributes.style).toBe("math-depth:0;")
+
+    container = makeContainer()
+    temml.render(r`\color{red}{x}`, container)
+    const colorEl = findFirstTag(container.children[0], "mi")
+    new Expect(colorEl.attributes.style).toBe("color:#ff0000;")
+
+    container = makeContainer()
+    temml.render(r`x`, container)
+    mathEl = container.children[0]
+    new Expect(mathEl.attributes.style).toBeUndefined()
+    new Expect(findFirstTag(mathEl, "mi").attributes.style).toBeUndefined()
+
+    container = makeContainer()
+    temml.render(r`\color{red}{\style{background:yellow}{x}}`, container, { trust: true })
+    new Expect(findFirstTag(container.children[0], "mi").attributes.style)
+      .toBe("background:yellow;color:#ff0000;")
+
+    container = makeContainer()
+    temml.render(r`\color{red}{\style{background:yellow;}{x}}`, container, { trust: true })
+    new Expect(findFirstTag(container.children[0], "mi").attributes.style)
+      .toBe("background:yellow;color:#ff0000;")
+
+    container = makeContainer()
+    temml.render(r`\color{red}{\pmb{x}}`, container)
+    new Expect(findFirstTag(container.children[0], "mstyle").attributes.style)
+      .toBe("font-weight:bold;color:#ff0000;")
+
+    assertion = "MathNode.toNode() should keep writing to node.style when available"
+    global.document = makeMockDocument(true)
+
+    container = makeContainer()
+    temml.render(r`\frac{a}{b}`, container, { displayMode: true })
+    mathEl = container.children[0]
+    new Expect(mathEl.style.display).toBe("block math")
+    new Expect(mathEl.attributes.style).toBeUndefined()
+
+    container = makeContainer()
+    temml.render(r`\hat{a}`, container)
+    const styledAccentEl = findFirstTag(container.children[0], "mo")
+    new Expect(styledAccentEl.style.mathDepth).toBe("0")
+    new Expect(styledAccentEl.attributes.style).toBeUndefined()
+  } finally {
+    if (savedDocument === undefined) {
+      delete global.document
+    } else {
+      global.document = savedDocument
+    }
+  }
+
   console.log("Number of tests:    " + numTests)
   console.log("Number of failures: " + numFailures)
 }

@@ -64,9 +64,29 @@ export class MathNode {
     }
 
     // Apply inline styles
-    for (const style in this.style) {
-      if (Object.prototype.hasOwnProperty.call(this.style, style )) {
-        node.style[style] = this.style[style];
+    if (node.style) {
+      for (const style in this.style) {
+        if (Object.prototype.hasOwnProperty.call(this.style, style)) {
+          node.style[style] = this.style[style];
+        }
+      }
+    } else {
+      let styles = "";
+      for (const style in this.style) {
+        if (Object.prototype.hasOwnProperty.call(this.style, style)) {
+          styles += `${utils.hyphenate(style)}:${this.style[style]};`;
+        }
+      }
+      if (styles) {
+        const existing = Object.prototype.hasOwnProperty.call(this.attributes, "style")
+          ? String(this.attributes.style).trim()
+          : "";
+        if (existing) {
+          const sep = existing.endsWith(";") ? "" : ";";
+          node.setAttribute("style", existing + sep + styles);
+        } else {
+          node.setAttribute("style", styles);
+        }
       }
     }
 
