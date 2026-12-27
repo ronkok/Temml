@@ -440,6 +440,20 @@ CSS, like this example:
 math { font-size: 125%; }
 ```
 
+## Inline math layout
+
+In Chromium, Temml uses `display: inline-flex` to wrap inline math and adds
+`0.5ex` of top and bottom padding to each top-level `<mrow>`. To use the
+browser’s native math layout and remove that padding, add this rule after
+Temml’s stylesheet:
+
+```css
+math:not([display="block"]) {
+  display: inline math;
+  --tml-mrow-padding: 0;
+}
+```
+
 # Equation numbering
 
 In order to place automatic equation numbers in certain AMS environments,

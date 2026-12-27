@@ -344,7 +344,7 @@ math {
   align-items: baseline;
 }
 math > mrow {
-  padding: 0.5ex 0ex;
+  padding: var(--tml-mrow-padding, 0.5ex 0ex);
 }
 
 /* Default mtd top padding is 0.5ex per MathML-Core and user-agent CSS */

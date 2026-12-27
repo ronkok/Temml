@@ -215,7 +215,12 @@ temml.postProcess(document.body);</code></pre></details>
 <p>To use one of these stylesheets, copy it and its font files from the repository’s <a href='https://github.com/ronkok/Temml/tree/main/site/assets'>site/assets/</a> folder into the same directory in your project. Include <code>Temml.woff2</code> as well for Latin Modern and Libertinus.</p>
 <h2 id='font-size'>Font size</h2>
 <p>If you want a different math font size, you can add a rule to your own page’s CSS, like this example:</p>
-<pre><code>math { font-size: 125%; }</code></pre><h1 id='equation-numbering'>Equation numbering</h1>
+<pre><code>math { font-size: 125%; }</code></pre><h2 id='inline-math-layout'>Inline math layout</h2>
+<p>In Chromium, Temml uses <code>display: inline-flex</code> to wrap inline math and adds <code>0.5ex</code> of top and bottom padding to each top-level <code>&lt;mrow&gt;</code>. To use the browser’s native math layout and remove that padding, add this rule after Temml’s stylesheet:</p>
+<pre><code>math:not([display=&quot;block&quot;]) {
+  display: inline math;
+  --tml-mrow-padding: 0;
+}</code></pre><h1 id='equation-numbering'>Equation numbering</h1>
 <p>In order to place automatic equation numbers in certain AMS environments, Temml contains these CSS rules:</p>
 <pre><code>.tml-eqn::before {
   counter-increment: tmlEqnNo;
