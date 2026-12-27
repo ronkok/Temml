@@ -205,6 +205,15 @@ temml.postProcess(document.body);</code></pre></details>
 <li class="tight"><p>LibertinusMath-Regular.woff2 is located at the Libertinus <a href='https://github.com/alerque/libertinus'>repository</a>.</p></li>
 <li class="tight"><p>NotoSansMath-Regular.ttf is located at the NotoSansMath <a href='https://github.com/notofonts/math'>repository</a>.</p></li>
 <li class="tight"><p>The other fonts can be downloaded at <a href='https://fred-wang.github.io/MathFonts/'>Mathematical OpenType Fonts</a>.</p></li></ul>
+<h2 id='bundlers-and-the-npm-package'>Bundlers and the npm package</h2>
+<p>The only font file in the npm package is <code>Temml.woff2</code>. If you use a bundler such as Vite or webpack, you can import <code>temml/dist/Temml-Local.css</code> without adding any font files. Each of the other stylesheets in <code>dist/</code> references a font file that the bundler may fail to resolve:</p>
+<ul><li class="tight"><p><code>Temml-Latin-Modern.css</code> references <code>latinmodernmath.woff2</code></p></li>
+<li class="tight"><p><code>Temml-Asana.css</code> references <code>Asana-Math.woff2</code></p></li>
+<li class="tight"><p><code>Temml-STIX2.css</code> references <code>STIXTwoMath.woff2</code></p></li>
+<li class="tight"><p><code>Temml-Libertinus.css</code> references <code>LibertinusMath-Regular.woff2</code></p></li>
+<li class="tight"><p><code>Temml-NotoSans.css</code> references <code>NotoSansMath-Regular.ttf</code></p></li></ul>
+<p>To use one of these stylesheets, copy it and its font files from the repository’s <a href='https://github.com/ronkok/Temml/tree/main/site/assets'>site/assets/</a> folder into the same directory in your project. Include <code>Temml.woff2</code> as well for Latin Modern and Libertinus.</p>
+<h2 id='font-size'>Font size</h2>
 <p>If you want a different math font size, you can add a rule to your own page’s CSS, like this example:</p>
 <pre><code>math { font-size: 125%; }</code></pre><h1 id='equation-numbering'>Equation numbering</h1>
 <p>In order to place automatic equation numbers in certain AMS environments, Temml contains these CSS rules:</p>

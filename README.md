@@ -23,6 +23,8 @@ Documentation can be found at:
 
 * LaTeX function support, [sorted alphabetically](https://temml.org/docs/en/support_table.html).
 
+With a bundler such as Vite or webpack, import `temml/dist/Temml-Local.css` to use the fonts available locally and in the npm package. The other stylesheets require [additional font files](https://temml.org/docs/en/administration.html#bundlers-and-the-npm-package).
+
 ### Acknowledgements
 
 I built Temml by:

@@ -407,11 +407,31 @@ Where to find font files:
 - NotoSansMath-Regular.ttf is located at the NotoSansMath [repository][Noto].
 - The other fonts can be downloaded at [Mathematical OpenType Fonts][].
 
+## Bundlers and the npm package
+
+The only font file in the npm package is `Temml.woff2`. If you use a bundler
+such as Vite or webpack, you can import `temml/dist/Temml-Local.css` without
+adding any font files. Each of the other stylesheets in `dist/` references
+a font file that the bundler may fail to resolve:
+
+* `Temml-Latin-Modern.css` references `latinmodernmath.woff2`
+* `Temml-Asana.css` references `Asana-Math.woff2`
+* `Temml-STIX2.css` references `STIXTwoMath.woff2`
+* `Temml-Libertinus.css` references `LibertinusMath-Regular.woff2`
+* `Temml-NotoSans.css` references `NotoSansMath-Regular.ttf`
+
+To use one of these stylesheets, copy it and its font files from the
+repository’s [site/assets/](https://github.com/ronkok/Temml/tree/main/site/assets)
+folder into the same directory in your project. Include `Temml.woff2` as well
+for Latin Modern and Libertinus.
+
 [release]: https://github.com/ronkok/Temml/releases
 [STIX]: https://github.com/stipub/stixfonts/releases
 [Libertinus]: https://github.com/alerque/libertinus
 [Noto]: https://github.com/notofonts/math
 [Mathematical OpenType Fonts]: https://fred-wang.github.io/MathFonts/
+
+## Font size
 
 If you want a different math font size, you can add a rule to your own page’s
 CSS, like this example:
