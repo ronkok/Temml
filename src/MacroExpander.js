@@ -412,7 +412,10 @@ export default class MacroExpander {
         expansion = definition(this)
       } catch (error) {
         // The mhchem parser throws arrays: [code, message].
-        if (Array.isArray(error)) { throw new ParseError(error[1]) }
+        if (Array.isArray(error) && typeof error[0] === "string" &&
+            /MhchemBug|MhchemErrorBond|ExtraCloseMissingOpen/.test(error[0])) {
+          throw new ParseError(error[1])
+        }
         throw error
       }
     }

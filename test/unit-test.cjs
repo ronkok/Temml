@@ -2700,14 +2700,18 @@ const test = () => {
   new Expect(r`\pdv{f}{x,y}`).toParseLike(r`\frac{\partial^2 f}{\partial x\,\partial y}`)
 
   assertion = "An error in mhchem should give a ParseError"
-  for (const expr of [r`\ce{A\bond{?}B}`, r`\ce{A->[\bond{?}]B}`]) {
+  for (const [expr, message] of [
+    [r`\ce{A\bond{?}B}`, "mhchem bug T"],
+    [r`\ce{A->[\bond{?}]B}`, "mhchem bug T"],
+    [r`\ce{A->[\}]B}`, "Extra close brace"]
+  ]) {
     let markup
     try {
       markup = temml.renderToString(expr)
     } catch (e) {
       markup = e.toString()
     }
-    new Expect(markup).toContain("ParseError:  mhchem bug T")
+    new Expect(markup).toContain("ParseError:  " + message)
     let error
     try {
       temml.renderToString(expr, { throwOnError: true })
