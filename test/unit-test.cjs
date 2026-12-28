@@ -1117,6 +1117,14 @@ const test = () => {
   new Expect(temml.renderToString(r`\bordermatrix{X&1&2 \cr 1&A&B\cr 2&C&D}`)).toContain("<mi>X</mi>")
   new Expect(temml.renderToString(r`\bordermatrix{X&1&2 \cr 1&A&B\cr 2&C&D}`)).toNotContain("<mover><mo>")
   new Expect(r`\bordermatrix[{[]}]{X&1&2 \cr 1&A&B\cr 2&C&D}`).toBuild()
+  // Short rows, a heading row alone, and an empty argument
+  new Expect(r`\bordermatrix{&1&2 \cr 1&A}`).toBuildLike(r`\bordermatrix{&1&2 \cr 1&A&}`)
+  new Expect(r`\bordermatrix{&1 \cr 1&A&B}`).toBuildLike(r`\bordermatrix{&1& \cr 1&A&B}`)
+  new Expect(r`\bordermatrix{&1&2 \cr 1}`).toBuild()
+  new Expect(r`\bordermatrix{X \cr 1}`).toBuild()
+  new Expect(r`\bordermatrix{&1&2}`).toBuild()
+  new Expect(r`\bordermatrix{X}`).toBuild()
+  new Expect(r`\bordermatrix{}`).toBuild()
   new Expect(r`\matrix{ &1&2 \cr 1&A&B\cr 2&C&D}`).toParse()
   new Expect(r`\matrix{ &1&2 \cr 1&A&B\cr 2&C&D}`).toBuild()
 

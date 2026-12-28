@@ -83,6 +83,20 @@ const overset = (baseBody, sup) => {
 
 export const bordermatrixParseTree = (matrix, delimiters) => {
   const body = matrix.body
+
+  // As in TeX, a row may have fewer cells than the others, or be missing.
+  // Fill it out, because the code below needs a rectangle with at least
+  // one heading and one row under it.
+  while (body.length < 2) {
+    body.push([])
+    matrix.hLinesBeforeRow.push([])
+  }
+  const numCols = Math.max(2, ...body.map(row => row.length))
+  for (const row of body) {
+    while (row.length < numCols) { row.push(ordGroup([])) }
+  }
+  matrix.cols = new Array(numCols).fill({ type: "align", align: "c" })
+
   const topLeft = body[0].shift() // TeX places this cell left of the headings.
   const hasTopLeft = Boolean(topLeft && topLeft.body && topLeft.body.length > 0)
 
