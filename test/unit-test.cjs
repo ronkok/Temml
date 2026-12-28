@@ -1933,6 +1933,15 @@ const test = () => {
   new Expect(temml.renderToString(r`\underset{x}{\operatorname{ab}}`)).toContain('<munder><mrow><mi>ab</mi>')
   new Expect(temml.renderToString(r`\overrightarrow{\operatorname{ab}}`)).toContain('<mover><mrow><mi>ab</mi>')
 
+  assertion = "Two scripts on a horizontal brace should go below and above it"
+  new Expect(temml.renderToString(r`\overbrace{a}_2^3`)).toContain('<munderover><mover><mi>a</mi><mo stretchy="true" style="math-depth:0;">⏞</mo></mover><mn>2</mn><mn>3</mn></munderover>')
+  new Expect(temml.renderToString(r`\underbrace{a}_2^3`)).toContain('<munderover><munder><mi>a</mi><mo stretchy="true" style="math-depth:0;">⏟</mo></munder><mn>2</mn><mn>3</mn></munderover>')
+  // One script on the side of the brace is still its label.
+  new Expect(temml.renderToString(r`\overbrace{a}^3`)).toContain('</mover><mn>3</mn></mover>')
+  new Expect(temml.renderToString(r`\underbrace{a}_2`)).toContain('</munder><mn>2</mn></munder>')
+  new Expect(temml.renderToString(r`\overbrace{a}_2`)).toNotContain('<mn>2</mn></mover>')
+  new Expect(temml.renderToString(r`\underbrace{a}^3`)).toNotContain('<mn>3</mn></munder>')
+
   assertion = "A script on \\textcolor should not get the color"
   // \textcolor{red}{ab} is a complete group. The script is outside of it.
   new Expect(temml.renderToString(r`\textcolor{red}{ab}^2`)).toBe('<math><msup><mrow><mi style="color:#ff0000;">a</mi><mi style="color:#ff0000;">b</mi></mrow><mn>2</mn></msup></math>')
