@@ -1723,6 +1723,10 @@ const test = () => {
 
   assertion = "An fcolorbox parser should not fail, given a text argument"
   new Expect(r`\fcolorbox{red}{yellow}{a b}`).toParse()
+  assertion = "An fcolorbox parser should read both colors when given a color model"
+  node = parse(r`\fcolorbox[rgb]{1,0,0}{0.8,1,0.8}{a b}`)[0]
+  new Expect(node.borderColor).toBe("#ff0000")
+  new Expect(node.backgroundColor).toBe("#ccffcc")
 
   assertion = "A strike-through builder should work"
   new Expect(r`\cancel{x}`).toParse()
