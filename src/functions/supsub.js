@@ -27,17 +27,13 @@ defineFunctionBuilders({
     // Is the inner group a relevant horizontal brace or bracket?
     let isBracket = false
     let isOver
-    let isSup
     let appendApplyFunction = false
     let appendSpace = false
     let needsLeadingSpace = false
 
     if (group.base && group.base.type === "horizBracket") {
-      isSup = !!group.sup
-      if (isSup === group.base.isOver) {
-        isBracket = true
-        isOver = group.base.isOver
-      }
+      isOver = group.base.isOver
+      isBracket = isOver ? !!group.sup : !!group.sub
     }
 
     if (group.base && !group.stack &&
@@ -91,7 +87,7 @@ defineFunctionBuilders({
 
     let nodeType;
     if (isBracket) {
-      nodeType = isOver ? "mover" : "munder"
+      nodeType = group.sub && group.sup ? "munderover" : isOver ? "mover" : "munder"
     } else if (!group.sub) {
       const base = group.base
       if (
