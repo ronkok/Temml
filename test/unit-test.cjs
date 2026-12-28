@@ -1743,9 +1743,10 @@ const test = () => {
   new Expect(parse(r`\cancel x^2`)[0].type).toBe("supsub")
   new Expect(r`\cancelto{5}{4}`).toParse()
   new Expect(r`\cancelto{5}{4}`).toBuild()
-  assertion = "\\cancelto should write a color only if there is one"
+  assertion = "\\cancelto should color all its parts, but only if there is a color"
   new Expect(temml.renderToString(r`\cancelto{5}{4}`)).toNotContain("undefined")
   markup = temml.renderToString(r`\textcolor{blue}{\cancelto{5}{4}}`)
+  new Expect(markup).toContain('class="ff-narrow" style="color:#0000FF;"><mn>4</mn>')
   new Expect(markup).toContain('class="tml-cancelto" style="color:#0000FF;')
   new Expect(markup).toContain('<mn style="color:#0000FF;">5</mn>')
 

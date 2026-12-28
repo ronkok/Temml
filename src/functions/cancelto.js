@@ -26,6 +26,7 @@ defineFunction({
       [mml.buildGroup(group.body, style)],
       ["ff-narrow"] // A zero-width mrow.
     )
+    if (style.color) { fromNode.style.color = style.color }
     // Write the arrow in a node written after the content.
     // That way, the arrow will be an overlay on the content.
     const phantom = new mathMLTree.MathNode("mphantom", [mml.buildGroup(group.body, style)])
