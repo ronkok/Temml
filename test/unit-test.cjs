@@ -2464,6 +2464,29 @@ const test = () => {
   node = build(r`\tag{hi}x+y`, new Settings({ displayMode: true, leqno: true }))[0].children[0].children[0].children[0];
   new Expect(node.classes).toContain("tml-tag")
 
+  // Which rows of a multline contain a match?
+  const rowsWith = (regEx, tex, options = {}) => {
+    const html = temml.renderToString(tex, { displayMode: true, ...options })
+    return html.split("<mtr").slice(1).map((row, i) => regEx.test(row) ? i : -1).filter(i => i >= 0).join()
+  }
+  const number = /tml-eqn"/
+  assertion = "A multline should get one number, on its last line"
+  new Expect(rowsWith(number, r`\begin{multline}a\\b\\c\end{multline}`)).toBe("2")
+  new Expect(rowsWith(number, r`\begin{multline}a\\b\\c\\\end{multline}`)).toBe("2")
+  new Expect(rowsWith(number, r`\begin{multline*}a\\b\\c\end{multline*}`)).toBe("")
+  assertion = "A multline should get its number on its first line if leqno"
+  new Expect(rowsWith(number, r`\begin{multline}a\\b\\c\end{multline}`, { leqno: true })).toBe("0")
+  assertion = "A \\tag or \\notag on any line should apply to the entire multline"
+  new Expect(rowsWith(/tml-tag"/, r`\begin{multline}a\tag{x}\\b\\c\end{multline}`)).toBe("2")
+  new Expect(rowsWith(number, r`\begin{multline}a\tag{x}\\b\\c\end{multline}`)).toBe("")
+  new Expect(rowsWith(/tml-tag"/, r`\begin{multline*}a\\b\tag{x}\\c\end{multline*}`)).toBe("2")
+  new Expect(rowsWith(number, r`\begin{multline}a\\b\notag\\c\end{multline}`)).toBe("")
+  new Expect(r`\begin{multline}a\tag{x}\\b\tag{y}\end{multline}`).toNotParse(displayMode())
+  assertion = "A multline should place a \\label in the row that has the number"
+  new Expect(rowsWith(/id="k".*tml-label/, r`\begin{multline}a\label{k}\\b\\c\end{multline}`)).toBe("2")
+  new Expect(rowsWith(/id="k".*tml-label/, r`\begin{multline}a\\b\\c\label{k}\end{multline}`)).toBe("2")
+  new Expect(r`\begin{multline}a\label{k}\\b\label{m}\end{multline}`).toNotParse(displayMode())
+
   assertion = "\\@binrel automatic bin/rel/ord should generate proper class"
   new Expect(parse("L\\@binrel+xR")[1].mclass).toBe("mbin")
   new Expect(parse("L\\@binrel=xR")[1].mclass).toBe("mrel")

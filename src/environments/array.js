@@ -248,6 +248,37 @@ function dCellStyle(envName) {
   return envName.slice(0, 1) === "d" ? "display" : "text"
 }
 
+// A {multline} is one equation broken over several lines. So it gets one number, located
+// on its last line, or on its first line if leqno. A \tag, \notag, or \label applies to
+// the entire equation, regardless of which line the author wrote it on.
+const numberAsOneEquation = group => {
+  const numRows = group.body.length
+  if (numRows === 0) { return group }
+  const numberedRow = group.leqno ? 0 : numRows - 1
+
+  const manualTags = group.tags.filter(tag => Array.isArray(tag))
+  if (manualTags.length > 1) { throw new ParseError("Multiple \\tag") }
+  // An automatic number is false if any line contains a \notag.
+  const tag = manualTags.length === 1
+    ? manualTags[0]
+    : group.tags.slice(0, numRows).every(tag => tag)
+  group.tags = group.body.map((_, i) => i === numberedRow ? tag : false)
+
+  const labels = group.labels.filter(label => label)
+  if (labels.length > 1) { throw new ParseError("Multiple \\labels in one {multline}") }
+  if (labels.length === 1) {
+    // \ref looks for the label in the same row as the number.
+    const labelRow = group.labels.indexOf(labels[0])
+    if (labelRow !== numberedRow) {
+      const cell = group.body[labelRow][0]
+      const i = cell.body.findIndex(node => node.type === "label")
+      group.body[numberedRow][0].body.push(...cell.body.splice(i, 1))
+    }
+    group.labels = group.body.map((_, i) => i === numberedRow ? labels[0] : "")
+  }
+  return group
+}
+
 const alignMap = {
   c: "center ",
   l: "left ",
@@ -956,7 +987,7 @@ defineEnvironment({
       envClasses: ["jot", "multline"],
       leqno: context.parser.settings.leqno
     };
-    return parseArray(context.parser, res, "display");
+    return numberAsOneEquation(parseArray(context.parser, res, "display"));
   },
   mathmlBuilder
 });
