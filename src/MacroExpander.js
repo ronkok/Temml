@@ -406,7 +406,19 @@ export default class MacroExpander {
         return
       }
     }
-    const expansion = typeof definition === "function" ? definition(this) : definition;
+    let expansion = definition;
+    if (typeof definition === "function") {
+      try {
+        expansion = definition(this)
+      } catch (error) {
+        // The mhchem parser throws arrays: [code, message].
+        if (Array.isArray(error) && typeof error[0] === "string" &&
+            /MhchemBug|MhchemErrorBond|ExtraCloseMissingOpen/.test(error[0])) {
+          throw new ParseError(error[1])
+        }
+        throw error
+      }
+    }
     if (typeof expansion === "string") {
       let numArgs = 0;
       if (expansion.indexOf("#") !== -1) {

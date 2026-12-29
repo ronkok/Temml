@@ -2699,6 +2699,28 @@ const test = () => {
   new Expect(r`\pdv*{\mathbf{B}}{t}`).toParseLike(r`\frac{\partial}{\partial t} \mathbf{B}`)
   new Expect(r`\pdv{f}{x,y}`).toParseLike(r`\frac{\partial^2 f}{\partial x\,\partial y}`)
 
+  assertion = "An error in mhchem should give a ParseError"
+  for (const [expr, message] of [
+    [r`\ce{A\bond{?}B}`, "mhchem bug T"],
+    [r`\ce{A->[\bond{?}]B}`, "mhchem bug T"],
+    [r`\ce{A->[\}]B}`, "Extra close brace"]
+  ]) {
+    let markup
+    try {
+      markup = temml.renderToString(expr)
+    } catch (e) {
+      markup = e.toString()
+    }
+    new Expect(markup).toContain("ParseError:  " + message)
+    let error
+    try {
+      temml.renderToString(expr, { throwOnError: true })
+    } catch (e) {
+      error = e
+    }
+    new Expect(error instanceof temml.ParseError).toBe(true)
+  }
+
   assertion = "A delimiter size command should consume only its delimiter"
   new Expect(temml.renderToString(r`\big(a)`)).toContain('minsize="1.2em"')
   new Expect(temml.renderToString(r`\Big[]`)).toContain('minsize="1.8em"')
