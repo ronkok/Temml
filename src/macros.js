@@ -87,6 +87,10 @@ export const stringFromArg = arg => {
   let str = ""
   for (let i = arg.length - 1; i > -1; i--) {
     str += arg[i].text
+    // The lexer drops the space after a control word. Put it back in \rho v
+    if (i > 0 && /^\\[a-zA-Z@]+$/.test(arg[i].text) && /^[a-zA-Z@]/.test(arg[i - 1].text)) {
+      str += " "
+    }
   }
   return str
 }

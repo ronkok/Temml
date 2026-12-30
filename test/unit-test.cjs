@@ -2705,6 +2705,12 @@ const test = () => {
   new Expect(r`\pdv*{\mathbf{B}}{t}`).toParseLike(r`\frac{\partial}{\partial t} \mathbf{B}`)
   new Expect(r`\pdv{f}{x,y}`).toParseLike(r`\frac{\partial^2 f}{\partial x\,\partial y}`)
 
+  assertion = "\\pdv should keep a control word apart from the letter after it"
+  new Expect(r`\pdv{\rho v}{t}`).toParseLike(r`\frac{\partial \rho v}{\partial t}`)
+  new Expect(r`\pdv{\mathbf B}{t}`).toParseLike(r`\frac{\partial \mathbf B}{\partial t}`)
+  new Expect(r`\pdv*{\rho v}{t}`).toParseLike(r`\frac{\partial}{\partial t} \rho v`)
+  new Expect(r`\pdv{f}{\mu x,y}`).toParseLike(r`\frac{\partial^2 f}{\partial \mu x\,\partial y}`)
+
   assertion = "An error in mhchem should give a ParseError"
   for (const [expr, message] of [
     [r`\ce{A\bond{?}B}`, "mhchem bug T"],
