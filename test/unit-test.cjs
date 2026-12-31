@@ -1471,6 +1471,14 @@ const test = () => {
   new Expect(markup).toBe('<mrow><mi>𝔸</mi><mi>𝕩</mi><mn>𝟚</mn><mi>𝕜</mi><mi>ω</mi><mi>Ω</mi><mi>ı</mi><mo lspace="0em" rspace="0em">+</mo></mrow>');
   markup = temml.renderToString(r`\mathrm{Ax2k\omega\Omega\imath}`).replace(mathTagRegEx, "");
   new Expect(markup).toBe('<mpadded lspace="0"><mi>Ax2kωΩı</mi></mpadded>');
+  markup = temml.renderToString(r`\mathrm{IC50}`).replace(mathTagRegEx, "");
+  new Expect(markup).toBe('<mpadded lspace="0"><mi>IC50</mi></mpadded>');
+  markup = temml.renderToString(r`{\rm C12H22O11}`).replace(mathTagRegEx, "");
+  new Expect(markup).toBe('<mpadded lspace="0"><mi>C12H22O11</mi></mpadded>');
+  markup = temml.renderToString(r`\mathrm{x123}_1`).replace(mathTagRegEx, "");
+  new Expect(markup).toBe('<msub><mpadded lspace="0"><mi>x123</mi></mpadded><mn>1</mn></msub>');
+  markup = temml.renderToString(r`\mathit{ID123}`).replace(mathTagRegEx, "");
+  new Expect(markup).toBe('<mi>𝐼𝐷123</mi>');
   markup = temml.renderToString(r`\mathrm{Ax2k\omega\Omega\imath+}`).replace(mathTagRegEx, "");
   new Expect(markup).toContain("<mi mathvariant=\"normal\">A</mi>");
   new Expect(markup).toContain("<mi mathvariant=\"normal\">x</mi>");
