@@ -69,9 +69,8 @@ const mathmlBuilder = (group, style) => {
       : mathGroup.children[0];
     delete mi.attributes.mathvariant
     for (let i = 1; i < mathGroup.children.length; i++) {
-      mi.children[0].text += mathGroup.children[i].children[0].children
-        ? mathGroup.children[i].children[0].children[0].text
-        : mathGroup.children[i].children[0].text
+      // An <mn> may hold several text nodes, e.g., the 50 in \mathrm{IC50}, so get them all.
+      mi.children[0].text += mathGroup.children[i].toText()
     }
     if (font === "mathit") {
       // Long <mi> elements are normally rendered in upright font.
