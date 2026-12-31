@@ -52,7 +52,7 @@ math {
 }
 
 *.mathcal {
-  font-family: "Cambria Math", 'STIXTwoMath-Regular', "Times New Roman", math;
+  font-family: "Cambria Math", 'STIX Two Math', "Times New Roman", math;
 }
 
 mo.tml-prime {
