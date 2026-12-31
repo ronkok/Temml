@@ -90,7 +90,9 @@ defineFunctionBuilders({
       nodeType = group.sub && group.sup ? "munderover" : isOver ? "mover" : "munder"
     } else if (!group.sub) {
       const base = group.base
-      if (
+      if (group.stack) {
+        nodeType = "mover"
+      } else if (
         base &&
         base.type === "op" &&
         base.limits &&
