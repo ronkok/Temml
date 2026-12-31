@@ -1528,6 +1528,12 @@ const test = () => {
   markup = temml.renderToString(r`\mathbf{\varphi}\mathsf{\varphi}`).replace(mathTagRegEx, "")
   new Expect(markup).toBe(`<mrow><mi>𝛗</mi><mi>𝞅</mi></mrow>`);
 
+  assertion = "A font tree-builder should keep the letter of \\varGamma, \\varDelta, etc."
+  markup = temml.renderToString(r`\mathbf{\varGamma\varDelta\varTheta\varLambda\varXi\varPi}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mrow><mi>𝚪</mi><mi>𝚫</mi><mi>𝚯</mi><mi>𝚲</mi><mi>𝚵</mi><mi>𝚷</mi></mrow>`);
+  markup = temml.renderToString(r`\mathbf{\varSigma\varUpsilon\varPhi\varPsi\varOmega}`).replace(mathTagRegEx, "")
+  new Expect(markup).toBe(`<mrow><mi>𝚺</mi><mi>𝚼</mi><mi>𝚽</mi><mi>𝚿</mi><mi>𝛀</mi></mrow>`);
+
   assertion = "A font tree-builder should not elide a function whose sole argument is an operator"
   markup = temml.renderToString(r`\mathbf{\sqrt{+}}`).replace(mathTagRegEx, "")
   new Expect(markup).toBe(`<msqrt><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">+</mo></msqrt>`);

@@ -143,7 +143,7 @@ const offset = Object.freeze({
   },
   varGreek: { // \varGamma, etc
     "normal": ch =>                 { return 0 },
-    "bold": ch =>                   { return  bold[ch] || -51 },
+    "bold": ch =>                   { return  bold[ch] || -0x3A },
     "italic": ch =>                 { return 0 },
     "bold-italic": ch =>            { return boldItalic[ch] || 0x3A },
     "script": ch =>                 { return 0 },
