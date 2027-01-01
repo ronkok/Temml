@@ -158,7 +158,7 @@ defineMacro("\\char", function(context) {
     } else if (token.text === "EOF") {
       throw new ParseError("\\char` missing argument");
     } else {
-      number = token.text.charCodeAt(0);
+      number = token.text.codePointAt(0);
     }
   } else {
     base = 10;
