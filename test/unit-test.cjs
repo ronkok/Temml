@@ -2427,6 +2427,7 @@ const test = () => {
 
   assertion = "\\char produces literal characters"
   new Expect("\\char`a").toParseLike("\\char`\\a");
+  new Expect("\\char`𝔸").toParseLike('\\char"1D538');
   new Expect("\\char`\\%").toParseLike("\\char37");
   new Expect("\\char`\\%").toParseLike("\\char'45");
   new Expect("\\char`\\%").toParseLike('\\char"25');
