@@ -577,7 +577,8 @@ defineMacro("\\Set",  function(context) {
 });
 defineMacro("\\set",  function(context) {
   const argStr = recreateArgStr(context)
-  return "\\{{" + argStr.replace(/\|/, "}\\mid{") + "}\\}"
+  // Replace the first "|". Skip over commands, so that "\|" stays whole.
+  return "\\{{" + argStr.replace(/^((?:\\[^]|[^\\|])*)\|/, "$1}\\mid{") + "}\\}"
 });
 
 //////////////////////////////////////////////////////////////////////

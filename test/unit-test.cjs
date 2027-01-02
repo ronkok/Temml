@@ -2386,6 +2386,12 @@ const test = () => {
   new Expect(temml.renderToString(r`\Set{a\over b | c}`)).toContain('<mfrac><mi>a</mi><mi>b</mi></mfrac>')
   new Expect(temml.renderToString(r`\Set{a\over b || c}`)).toContain('‖')
 
+  assertion = "\\set should not split a \\| command"
+  new Expect(r`\set{x : \|x\| < 1}`).toParseLike(r`\{{x : \|x\| < 1}\}`)
+  new Expect(r`\set{\|x\| | x > 1}`).toParseLike(r`\{{\|x\| }\mid{ x > 1}\}`)
+  new Expect(r`\set{|x}`).toParseLike(r`\{{}\mid{x}\}`)
+  new Expect(r`\set{x \\| y}`).toParseLike(r`\{{x \\}\mid{ y}\}`)
+
   assertion = "\\set, \\Set, and \\Braket should accept an empty argument"
   new Expect(r`\set{}`).toParseLike(r`\{{}\}`)
   new Expect(r`\Set{}`).toParseLike(r`\left\{\:{}\:\right\}`)
